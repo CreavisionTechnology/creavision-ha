@@ -102,7 +102,7 @@ async def test_a_call_sends_the_settings_and_brings_the_plan(hass, ready, clock,
 
     # the next call is when the server said, with the quarters since, and no names in it
     server.clear_requests()
-    until = dt_util.utcnow().replace(minute=0, second=0, microsecond=0) + timedelta(hours=3)
+    until = dt_util.utcnow().replace(minute=0, second=0, microsecond=0) + timedelta(hours=2, minutes=45)
     server.post(CALL, json=answer(until=until))
     await clock.go(10700)
     assert server.call_count == 0
@@ -120,7 +120,8 @@ async def test_a_call_sends_the_settings_and_brings_the_plan(hass, ready, clock,
         "keep_pct": 40,
         "devices": [{"id": "aaaa", "on_min": 15, "energy_wh": 375}],
     }
-    assert not connected.runtime_data.link.quarters.done
+    # what is stored is forgotten; the quarter that ended in the second of the call may still wait
+    assert [q["start"][11:16] for q in connected.runtime_data.link.quarters.done] == ["14:45"]
     text = json.dumps(bodies(server))
     for private in ("example", "Boiler", "Room", "sensor", "45.0123"):
         assert private not in text
