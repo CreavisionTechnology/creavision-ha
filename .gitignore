@@ -1,0 +1,12 @@
+__pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Home Assistant's own files, which describe a real home
+.storage/
+home-assistant.log*
+home-assistant_v2.db*
+secrets.yaml
+*.csv
+.env
