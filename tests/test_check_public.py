@@ -26,7 +26,23 @@ class Problems(unittest.TestCase):
             (MAC.upper().replace(":", "-"), "hardware address"),
             (f"write to {MAIL}", "e-mail address"),
             ("plug-kitchen" + ".local", "name of a machine on a private network"),
+            (f"{PRIVATE_IP}_old", "network address"),
+            (f"ip_{PRIVATE_IP}", "network address"),
+            (f"{PRIVATE_IP}.log", "network address"),
+            (":".join(["fd12", "3456", "789a", "", "1"]), "network address"),
+            (":".join(["fe80", "", "a6cf", "12ff", "fe0b", "7e91"]) + "%eth0", "network address"),
+            ("[" + ":".join(["2a02", "2f0", "1", "", "7"]) + "]:8123", "network address"),
+            ("plug-" + MAC.replace(":", ""), "hardware address"),
+            (".".join(["a4cf", "120b", "7e91"]), "hardware address"),
+            ("nas" + ".home", "name of a machine on a private network"),
+            ("nas" + ".home.arpa", "name of a machine on a private network"),
+            ("db" + ".internal", "name of a machine on a private network"),
+            ("https://wiki" + ".int.example.com/x", "name of a machine on a private network"),
+            ("int" + ".example.com", "name of a machine on a private network"),
             ("https://claude.ai" + "/code/session_x", "link to a private project"),
+            ("https://claude.ai" + "/share/x", "link to a private project"),
+            ("https://github.com/CreavisionTechnology" + "/another", "link to a private repository"),
+            ("git@github.com:CreavisionTechnology" + "/another.git", "link to a private repository"),
         ]:
             with self.subTest(what=what, text=text):
                 self.assertEqual(check_public.problems(text), [what])
@@ -41,6 +57,16 @@ class Problems(unittest.TestCase):
             "12:30:00",
             "127.0.0.1",
             "255.255.255.0",
+            "2001:db8::1",
+            "::1 and [::2] and a::before",
+            "version 1.2.3.4.5 and v1.2.3.4",
+            "00005e005301",
+            "202612301447",
+            "123e4567-e89b-12d3-a456-426614174000",
+            "3d3c42e5aac5ba805825da76410c181273ba90b1",
+            "Path.home() and int.from_bytes(data)",
+            "${{ matrix.home-assistant }}",
+            "https://github.com/CreavisionTechnology/creavision-ha.git",
         ]:
             with self.subTest(text=text):
                 self.assertEqual(check_public.problems(text), [])
@@ -65,9 +91,9 @@ class Repository(unittest.TestCase):
         self.git("add", ".")
         self.git("commit", "-q", "-m", message)
 
-    def run_check(self):
+    def run_check(self, *tips):
         return subprocess.run(
-            [sys.executable, str(TOOLS / "check_public.py")], cwd=self.dir.name, text=True, capture_output=True
+            [sys.executable, str(TOOLS / "check_public.py"), *tips], cwd=self.dir.name, text=True, capture_output=True
         )
 
     def test_clean(self):
@@ -81,6 +107,14 @@ class Repository(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("a.yaml: network address", result.stdout)
         self.assertNotIn(PRIVATE_IP, result.stdout)
+
+    def test_a_branch_that_is_not_checked_out(self):
+        self.commit("host: 192.0.2.10\n")
+        self.git("checkout", "-q", "-b", "other")
+        self.commit(f"host: {PRIVATE_IP}\n")
+        self.git("checkout", "-q", "-")
+        self.assertEqual(self.run_check().returncode, 0)
+        self.assertEqual(self.run_check("other").returncode, 1)
 
     def test_commit_message(self):
         self.commit("a: 1\n", f"Fix the plug at {PRIVATE_IP}")
