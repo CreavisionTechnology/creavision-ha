@@ -81,6 +81,15 @@ class Repository(unittest.TestCase):
         self.commit("a: 1\n", f"Fix the plug at {PRIVATE_IP}")
         self.assertEqual(self.run_check().returncode, 1)
 
+    def test_author_address(self):
+        self.commit("a: 1\n")
+        for committer, code in (("t@example.com", 1), ("noreply@github.com", 0)):
+            with self.subTest(committer=committer):
+                subprocess.run(["git", "-c", "user.name=Test", "-c", f"user.email={committer}", "commit", "-q",
+                                "--amend", f"--author=Someone <{MAIL}>", "-m", "A change"],
+                               cwd=self.dir.name, check=True, capture_output=True)
+                self.assertEqual(self.run_check().returncode, code)
+
 
 if __name__ == "__main__":
     unittest.main()

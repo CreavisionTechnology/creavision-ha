@@ -73,7 +73,10 @@ def check_files() -> list[str]:
 def check_history() -> list[str]:
     out = []
     for commit in git("rev-list", "HEAD").split():
-        head = git("show", "-s", "--format=%an <%ae>%n%cn <%ce>%n%B", commit)
+        # GitHub writes a merge or an edit on its site with the address that the person's own GitHub settings give it.
+        # Nothing here can change that, so only the message of such a commit is checked.
+        by_github = git("show", "-s", "--format=%ce", commit).strip() == "noreply@github.com"
+        head = git("show", "-s", "--format=%B" if by_github else "--format=%an <%ae>%n%cn <%ce>%n%B", commit)
         out += [f"commit {commit[:10]}: message or author: {p}" for p in problems(head)]
         file = "?"
         patch = git("show", "--format=", "--no-ext-diff", "--text", "-U0", "-m", commit)
