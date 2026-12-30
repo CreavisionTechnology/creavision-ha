@@ -53,8 +53,12 @@ class Repository(unittest.TestCase):
         self.git("init", "-q")
 
     def git(self, *args):
-        subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=t@example.com", *args],
-                       cwd=self.dir.name, check=True, capture_output=True)
+        subprocess.run(
+            ["git", "-c", "user.name=Test", "-c", "user.email=t@example.com", *args],
+            cwd=self.dir.name,
+            check=True,
+            capture_output=True,
+        )
 
     def commit(self, content, message="A change"):
         pathlib.Path(self.dir.name, "a.yaml").write_text(content)
@@ -62,8 +66,9 @@ class Repository(unittest.TestCase):
         self.git("commit", "-q", "-m", message)
 
     def run_check(self):
-        return subprocess.run([sys.executable, str(TOOLS / "check_public.py")], cwd=self.dir.name, text=True,
-                              capture_output=True)
+        return subprocess.run(
+            [sys.executable, str(TOOLS / "check_public.py")], cwd=self.dir.name, text=True, capture_output=True
+        )
 
     def test_clean(self):
         self.commit("host: 192.0.2.10\n")
@@ -85,9 +90,24 @@ class Repository(unittest.TestCase):
         self.commit("a: 1\n")
         for committer, code in (("t@example.com", 1), ("noreply@github.com", 0)):
             with self.subTest(committer=committer):
-                subprocess.run(["git", "-c", "user.name=Test", "-c", f"user.email={committer}", "commit", "-q",
-                                "--amend", f"--author=Someone <{MAIL}>", "-m", "A change"],
-                               cwd=self.dir.name, check=True, capture_output=True)
+                subprocess.run(
+                    [
+                        "git",
+                        "-c",
+                        "user.name=Test",
+                        "-c",
+                        f"user.email={committer}",
+                        "commit",
+                        "-q",
+                        "--amend",
+                        f"--author=Someone <{MAIL}>",
+                        "-m",
+                        "A change",
+                    ],
+                    cwd=self.dir.name,
+                    check=True,
+                    capture_output=True,
+                )
                 self.assertEqual(self.run_check().returncode, code)
 
 

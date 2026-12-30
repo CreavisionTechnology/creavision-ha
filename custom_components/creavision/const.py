@@ -1,0 +1,42 @@
+"""Names used in more than one file."""
+
+from __future__ import annotations
+
+DOMAIN = "creavision"
+VERSION = "0.1.0"
+
+STEP_SECONDS = 10
+ENERGY_WRITE_SECONDS = 60
+MAX_DEVICES = 4
+
+# Readings
+BATTERY_LEVEL = "battery_level"
+SOLAR_POWER = "solar_power"
+HOUSE_POWER = "house_power"
+BATTERY_POWER = "battery_power"
+CHARGE_CURRENT = "battery_charge_current"
+DISCHARGE_CURRENT = "battery_discharge_current"
+BATTERY_VOLTAGE = "battery_voltage"
+CHARGE_LIMIT = "charge_limit_voltage"
+GRID_POWER = "grid_power"
+BATTERY_INVERTED = "battery_inverted"
+GRID_INVERTED = "grid_inverted"
+
+# The house
+BATTERY_KWH = "battery_kwh"
+UPS_LEVEL = "ups_level"
+CAUTIOUS_LEVEL = "cautious_level"
+INVERTER_W = "inverter_w"
+PANELS_KW = "panels_kw"
+
+# Devices
+DEVICES = "devices"
+KEY = "key"
+ENTITY = "entity"
+NAME = "name"
+POWER_W = "power_w"
+POWER_ENTITY = "power_entity"
+HOURS_FROM = "hours_from"
+HOURS_TO = "hours_to"
+CLIMATE_MODE = "climate_mode"
+TARGET = "target"

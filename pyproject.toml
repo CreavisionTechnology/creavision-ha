@@ -1,0 +1,16 @@
+[tool.ruff]
+line-length = 120
+target-version = "py314"
+exclude = ["tools"]
+
+[tool.ruff.lint]
+select = ["B", "E", "F", "I", "PLR0124", "RUF", "SIM", "UP", "W"]
+ignore = ["RUF001", "RUF012", "UP037"]
+
+[tool.ruff.lint.isort]
+force-sort-within-sections = true
+known-first-party = ["custom_components"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"

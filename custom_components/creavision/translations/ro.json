@@ -1,0 +1,241 @@
+{
+  "config": {
+    "step": {
+      "readings": {
+        "title": "Ce se citește",
+        "description": "Alege entitățile care arată aceste valori. Nu contează ce integrare le aduce. Nimic nu pleacă din casa ta.",
+        "data": {
+          "battery_level": "Procentul bateriei",
+          "solar_power": "Puterea solară",
+          "house_power": "Consumul casei",
+          "battery_power": "Puterea bateriei",
+          "battery_charge_current": "Curentul de încărcare al bateriei",
+          "battery_discharge_current": "Curentul de descărcare al bateriei",
+          "battery_voltage": "Tensiunea bateriei",
+          "charge_limit_voltage": "Limita de încărcare a invertorului",
+          "grid_power": "Puterea din rețea"
+        },
+        "data_description": {
+          "battery_power": "Sau lasă gol și alege curentul de încărcare și tensiunea.",
+          "battery_charge_current": "Dacă un singur senzor arată ambele sensuri, alege-l aici și lasă-l gol pe următorul.",
+          "charge_limit_voltage": "Opțional. Împreună cu tensiunea găsește soarele pe care invertorul îl ascunde când bateria este plină.",
+          "grid_power": "Opțional. Fără el se calculează din celelalte."
+        }
+      },
+      "check": {
+        "title": "Este corect?",
+        "description": "Asta citește acum:\n\n{now}\n\nDacă un sens este invers, pornește comutatorul lui. Vezi apoi din nou propozițiile.",
+        "data": {
+          "battery_inverted": "Inversează bateria",
+          "grid_inverted": "Inversează rețeaua"
+        }
+      },
+      "house": {
+        "title": "Casa ta",
+        "data": {
+          "battery_kwh": "Capacitatea bateriei",
+          "ups_level": "Nivelul UPS",
+          "cautious_level": "Nivelul prudent",
+          "inverter_w": "Puterea invertorului",
+          "panels_kw": "Puterea panourilor solare"
+        },
+        "data_description": {
+          "ups_level": "Ce păstrezi mereu pentru o pană de curent.",
+          "cautious_level": "Încălzirea ar porni doar cât bateria este peste acest nivel."
+        }
+      },
+      "devices": {
+        "title": "Ce poate folosi soarele în plus",
+        "description": "Până la patru prize sau aparate de climatizare, cel mai important primul. Această versiune doar privește: arată ce ar face și nu comută nimic. Poți lăsa gol.",
+        "data": {
+          "devices": "Dispozitive"
+        }
+      },
+      "device": {
+        "title": "{device} ({place}/{count})",
+        "data": {
+          "name": "Numele de pe panou",
+          "power_w": "Puterea obișnuită când merge",
+          "power_entity": "Puterea măsurată",
+          "hours_from": "Permis de la",
+          "hours_to": "Permis până la",
+          "climate_mode": "Folosește soarele în plus pentru",
+          "target": "Temperatura dorită cât este soare în plus"
+        },
+        "data_description": {
+          "power_entity": "Opțional. Fără el, se socotește puterea obișnuită cât dispozitivul este pornit.",
+          "hours_from": "Lasă ambele ore goale pentru fără limită."
+        }
+      }
+    },
+    "error": {
+      "battery_power_missing": "Alege puterea bateriei, sau curentul de încărcare împreună cu tensiunea.",
+      "cautious_too_low": "Trebuie să fie cu cel puțin 5 puncte peste nivelul UPS.",
+      "too_many_devices": "Cel mult patru dispozitive.",
+      "hours_incomplete": "Completează ambele ore sau niciuna."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Ce vrei să schimbi?",
+        "menu_options": {
+          "readings": "Citirile",
+          "house": "Casa",
+          "devices": "Dispozitivele"
+        }
+      },
+      "readings": {
+        "title": "Ce se citește",
+        "description": "Alege entitățile care arată aceste valori. Nu contează ce integrare le aduce. Nimic nu pleacă din casa ta.",
+        "data": {
+          "battery_level": "Procentul bateriei",
+          "solar_power": "Puterea solară",
+          "house_power": "Consumul casei",
+          "battery_power": "Puterea bateriei",
+          "battery_charge_current": "Curentul de încărcare al bateriei",
+          "battery_discharge_current": "Curentul de descărcare al bateriei",
+          "battery_voltage": "Tensiunea bateriei",
+          "charge_limit_voltage": "Limita de încărcare a invertorului",
+          "grid_power": "Puterea din rețea"
+        },
+        "data_description": {
+          "battery_power": "Sau lasă gol și alege curentul de încărcare și tensiunea.",
+          "battery_charge_current": "Dacă un singur senzor arată ambele sensuri, alege-l aici și lasă-l gol pe următorul.",
+          "charge_limit_voltage": "Opțional. Împreună cu tensiunea găsește soarele pe care invertorul îl ascunde când bateria este plină.",
+          "grid_power": "Opțional. Fără el se calculează din celelalte."
+        }
+      },
+      "check": {
+        "title": "Este corect?",
+        "description": "Asta citește acum:\n\n{now}\n\nDacă un sens este invers, pornește comutatorul lui. Vezi apoi din nou propozițiile.",
+        "data": {
+          "battery_inverted": "Inversează bateria",
+          "grid_inverted": "Inversează rețeaua"
+        }
+      },
+      "house": {
+        "title": "Casa ta",
+        "data": {
+          "battery_kwh": "Capacitatea bateriei",
+          "ups_level": "Nivelul UPS",
+          "cautious_level": "Nivelul prudent",
+          "inverter_w": "Puterea invertorului",
+          "panels_kw": "Puterea panourilor solare"
+        },
+        "data_description": {
+          "ups_level": "Ce păstrezi mereu pentru o pană de curent.",
+          "cautious_level": "Încălzirea ar porni doar cât bateria este peste acest nivel."
+        }
+      },
+      "devices": {
+        "title": "Ce poate folosi soarele în plus",
+        "description": "Până la patru prize sau aparate de climatizare, cel mai important primul. Această versiune doar privește: arată ce ar face și nu comută nimic. Poți lăsa gol.",
+        "data": {
+          "devices": "Dispozitive"
+        }
+      },
+      "device": {
+        "title": "{device} ({place}/{count})",
+        "data": {
+          "name": "Numele de pe panou",
+          "power_w": "Puterea obișnuită când merge",
+          "power_entity": "Puterea măsurată",
+          "hours_from": "Permis de la",
+          "hours_to": "Permis până la",
+          "climate_mode": "Folosește soarele în plus pentru",
+          "target": "Temperatura dorită cât este soare în plus"
+        },
+        "data_description": {
+          "power_entity": "Opțional. Fără el, se socotește puterea obișnuită cât dispozitivul este pornit.",
+          "hours_from": "Lasă ambele ore goale pentru fără limită."
+        }
+      }
+    },
+    "error": {
+      "battery_power_missing": "Alege puterea bateriei, sau curentul de încărcare împreună cu tensiunea.",
+      "cautious_too_low": "Trebuie să fie cu cel puțin 5 puncte peste nivelul UPS.",
+      "too_many_devices": "Cel mult patru dispozitive.",
+      "hours_incomplete": "Completează ambele ore sau niciuna."
+    }
+  },
+  "selector": {
+    "climate_mode": {
+      "options": {
+        "heat": "Încălzire",
+        "cool": "Răcire"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "missing_reading": {
+        "name": "Citire lipsă"
+      }
+    },
+    "sensor": {
+      "solar_power": {
+        "name": "Soare"
+      },
+      "house_power": {
+        "name": "Casă"
+      },
+      "battery_power": {
+        "name": "Puterea bateriei"
+      },
+      "grid_power": {
+        "name": "Rețea"
+      },
+      "battery_level": {
+        "name": "Baterie"
+      },
+      "keep_level": {
+        "name": "Nivel de păstrat"
+      },
+      "spare_energy": {
+        "name": "Energie în plus"
+      },
+      "solar_energy": {
+        "name": "Energie de la soare"
+      },
+      "house_energy": {
+        "name": "Energia casei"
+      },
+      "grid_import_energy": {
+        "name": "Energie cumpărată"
+      },
+      "grid_export_energy": {
+        "name": "Energie trimisă în rețea"
+      },
+      "battery_charge_energy": {
+        "name": "Energie în baterie"
+      },
+      "battery_discharge_energy": {
+        "name": "Energie din baterie"
+      },
+      "sun_to_house_energy": {
+        "name": "Soare direct în casă"
+      },
+      "grid_to_house_energy": {
+        "name": "Rețea direct în casă"
+      },
+      "heat_from_sun_energy": {
+        "name": "Dispozitive mergând de la soare"
+      },
+      "device_energy": {
+        "name": "Energie {device}"
+      },
+      "device_power": {
+        "name": "Putere {device}"
+      },
+      "device_wish": {
+        "name": "{device} ar",
+        "state": {
+          "off": "sta oprit",
+          "would_run": "merge",
+          "would_try": "fi încercat"
+        }
+      }
+    }
+  }
+}

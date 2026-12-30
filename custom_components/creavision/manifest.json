@@ -1,0 +1,15 @@
+{
+  "domain": "creavision",
+  "name": "Creavision",
+  "after_dependencies": ["recorder"],
+  "codeowners": ["@CreavisionTechnology"],
+  "config_flow": true,
+  "dependencies": ["frontend", "http", "websocket_api"],
+  "documentation": "https://github.com/CreavisionTechnology/creavision-ha",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/CreavisionTechnology/creavision-ha/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.1.0"
+}
