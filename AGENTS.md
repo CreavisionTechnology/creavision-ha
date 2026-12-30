@@ -10,8 +10,9 @@ pictures, and versions deleted later.
   addresses and names reserved for documentation, listed in `tools/check_public.py`.
 - Commit with GitHub's no-reply address. For merges on the site, GitHub's setting "Keep my email addresses private"
   does the same.
-- Before pushing: `python3 tools/check_public.py`. `git config core.hooksPath .githooks` runs it at every push.
-- Workflows use GitHub's own machines, read-only rights, and actions pinned to a commit. No secrets in workflows that
-  run on pull requests.
+- Before pushing: `python3 tools/check_public.py` and `tools/check_secrets.sh`. Run `git config core.hooksPath .githooks`
+  once in every clone, and both run at every push. After the push it is too late: it is public.
+- Workflows use GitHub's own machines, read-only rights, actions pinned to a commit and images pinned to a digest.
+  No secrets in workflows that run on pull requests.
 - If a secret got in, end it first. Deleting the commit does not undo it.
 - Changes come through a pull request, and only the owner merges.

@@ -1,3 +1,11 @@
 #!/bin/sh
 # Switch on once per clone: git config core.hooksPath .githooks
-exec python3 "$(git rev-parse --show-toplevel)/tools/check_public.py"
+# git gives a line for each branch or tag: local name, local commit, remote name, remote commit
+set -eu
+tips=$(while read -r _ commit _ _; do case "$commit" in (*[!0]*) echo "$commit" ;; esac; done)
+[ -n "$tips" ] || exit 0 # only deletions
+root=$(git rev-parse --show-toplevel)
+# shellcheck disable=SC2086 # one word per commit
+python3 "$root/tools/check_public.py" $tips
+# shellcheck disable=SC2086
+"$root/tools/check_secrets.sh" $tips
