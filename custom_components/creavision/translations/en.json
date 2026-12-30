@@ -119,7 +119,8 @@
           "house": "The house",
           "devices": "Devices",
           "connect": "Connect an account",
-          "disconnect": "Disconnect the account"
+          "disconnect": "Disconnect the account",
+          "without": "Go on without an account"
         }
       },
       "readings": {

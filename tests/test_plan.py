@@ -50,6 +50,13 @@ def test_a_value_missing_for_more_than_five_minutes_is_left_out():
     assert q.done == [{"start": "2030-01-10T12:00:00+00:00", "house_w": 200.0}]
 
 
+def test_a_broken_sensor_is_left_out():
+    q = Quarters()
+    fill(q, NOON, 15, {"sun_w": 1e9, "house_w": 200}, drawn={"a": 1e9})
+    fill(q, NOON + timedelta(minutes=15), 1)
+    assert q.done == [{"start": "2030-01-10T12:00:00+00:00", "house_w": 200.0}]
+
+
 def test_a_clock_set_back_brings_no_quarter_twice():
     q = Quarters()
     fill(q, NOON, 31)
@@ -87,6 +94,7 @@ def test_the_level_lies_on_a_line_between_the_hours_and_ends_with_the_plan():
         {"from": "2030-01-10T12:30:00Z"},
         {"from": "2030-01-10T12:00:00"},
         {"made_at": None},
+        {"made_at": "2030-13-01T00:00:00Z"},
         {"made_for": None},
         {"made_for": {"battery_kwh": 10, "ups_pct": 30, "cautious_pct": 70}},
     ],

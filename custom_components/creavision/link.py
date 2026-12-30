@@ -82,7 +82,14 @@ def what_is_sent(hass: HomeAssistant, options: dict) -> dict[str, Any]:
 
 
 def _stamp(value: Any) -> datetime | None:
-    return dt_util.parse_datetime(value) if isinstance(value, str) else None
+    try:
+        return dt_util.parse_datetime(value) if isinstance(value, str) else None
+    except ValueError:  # in the right form, but no such day
+        return None
+
+
+class _Late(Exception):
+    """The answer came after the connection was closed or replaced, so it says nothing about this one."""
 
 
 class Link:
@@ -233,6 +240,11 @@ class Link:
             self._timer = None
         try:
             wait = await self._call()
+        except _Late:
+            return
+        except Exception:
+            _LOGGER.exception("A call to the account failed")
+            wait = self._again("an error here")
         finally:
             self._calling = False
         if wait is None:
@@ -247,15 +259,20 @@ class Link:
         sent = self.quarters.done[: self._most]
         part = {"version": 1, "settings": self.settings, "readings": sent}
         session = async_get_clientsession(self.hass)
-        now = dt_util.utcnow()
+        now, key = dt_util.utcnow(), data[ACCOUNT_KEY]
+        answer, failed = {}, None
         try:
             if not client.is_ours(data[ADDRESS]):
                 raise client.ServerError("the address is not Creavision's")
-            answer = await client.call(session, data[ADDRESS], data[ACCOUNT_KEY], now.isoformat(), {"solar": part})
-        except client.Refused as no:
-            return self._refused(no, sent)
+            answer = await client.call(session, data[ADDRESS], key, now.isoformat(), {"solar": part})
         except client.ServerError as err:
-            return self._again(str(err))
+            failed = err
+        if self._closed or self.entry.data.get(ACCOUNT_KEY) != key:
+            raise _Late
+        if isinstance(failed, client.Refused):
+            return self._refused(failed, sent)
+        if failed:
+            return self._again(str(failed))
         self._failed, self.not_before, self.last_call = 0, None, dt_util.utcnow()
         self._sent_settings, self._answered = self.settings, True
         self._take(answer, sent)

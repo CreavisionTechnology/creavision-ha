@@ -409,8 +409,11 @@ class CreavisionOptionsFlow(Steps, Account, OptionsFlowWithReload):
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Ask which part."""
-        account = "disconnect" if self.config_entry.data.get(ACCOUNT_KEY) else "connect"
-        return self.async_show_menu(step_id="init", menu_options=["readings", "house", "devices", account])
+        data = self.config_entry.data
+        account = (
+            ["disconnect"] if data.get(ACCOUNT_KEY) else ["connect", "without"] if data.get(ENDED) else ["connect"]
+        )
+        return self.async_show_menu(step_id="init", menu_options=["readings", "house", "devices", *account])
 
     @callback
     def _save(self, data: dict[str, Any]) -> None:
@@ -428,10 +431,17 @@ class CreavisionOptionsFlow(Steps, Account, OptionsFlowWithReload):
         """End the connection."""
         if user_input is None:
             return self.async_show_form(step_id="disconnect")
-        entry = self.config_entry
-        known = await async_end(self.hass, dict(entry.data))
-        self._save({k: v for k, v in entry.data.items() if k not in (ACCOUNT_KEY, ADDRESS, ENDED)})
-        return self.async_abort(reason="disconnected" if known else "disconnected_here")
+        known = await async_end(self.hass, dict(self.config_entry.data))
+        return self._forget("disconnected" if known else "disconnected_here")
+
+    async def async_step_without(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """The account ended the connection, and the person leaves it so."""
+        return self._forget("disconnected")
+
+    def _forget(self, reason: str) -> ConfigFlowResult:
+        data = self.config_entry.data
+        self._save({k: v for k, v in data.items() if k not in (ACCOUNT_KEY, ADDRESS, ENDED)})
+        return self.async_abort(reason=reason)
 
     async def _finish(self) -> ConfigFlowResult:
         return self.async_create_entry(data=self.settings)

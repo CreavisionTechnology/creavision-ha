@@ -13,7 +13,7 @@ from homeassistant.util import dt as dt_util
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.creavision.client import is_ours
+from custom_components.creavision.client import Refused, is_ours
 from custom_components.creavision.link import place
 
 from .conftest import show, start, value
@@ -197,6 +197,57 @@ async def test_an_ended_connection_asks_the_person_and_the_plan_goes_on(hass, re
     assert float(value(hass, connected, "keep_level").state) == 40
 
 
+async def test_going_on_without_an_account_after_it_ended(hass, ready, clock, connected, server):
+    show(hass)
+    refusal(server, HTTPStatus.UNAUTHORIZED, "connection_ended")
+    await start(hass, connected)
+    await clock.go(20)
+    flow = hass.config_entries.options
+    step = await flow.async_init(connected.entry_id)
+    assert step["menu_options"][-2:] == ["connect", "without"]
+    step = await flow.async_configure(step["flow_id"], {"next_step_id": "without"})
+    assert step["reason"] == "disconnected"
+    await hass.async_block_till_done()
+    assert dict(connected.data) == {}
+    assert not hass.config_entries.flow.async_progress()
+    assert await hass.config_entries.async_reload(connected.entry_id)
+    await hass.async_block_till_done()
+    assert not hass.config_entries.flow.async_progress()
+
+
+@pytest.mark.parametrize("closed", [False, True])
+async def test_a_late_refusal_does_not_touch_a_new_connection(hass, ready, clock, connected, server, closed):
+    show(hass)
+    server.post(CALL, json=answer())
+    await start(hass, connected)
+    await clock.go(80)
+    link = connected.runtime_data.link
+    new = {**ACCOUNT, "account_key": "cvh_another-made-up-key"}
+
+    async def late(*_args):
+        if closed:
+            assert await hass.config_entries.async_unload(connected.entry_id)
+        hass.config_entries.async_update_entry(connected, data=new)
+        raise Refused(401, "connection_ended")
+
+    with patch("custom_components.creavision.link.client.call", late), pytest.raises(HomeAssistantError):
+        await link.async_update_now()
+    assert dict(connected.data) == new
+    assert not hass.config_entries.flow.async_progress()
+
+
+async def test_an_error_here_does_not_stop_the_calls(hass, ready, clock, connected, server):
+    show(hass)
+    server.post(CALL, json=answer())
+    with patch("custom_components.creavision.link.Link._take", side_effect=RuntimeError):
+        await start(hass, connected)
+        await clock.go(20)
+        assert server.call_count == 1
+    await clock.go(320)
+    assert server.call_count == 2
+    assert float(value(hass, connected, "keep_level").state) == 40
+
+
 async def test_an_old_version_stops_calling_and_says_so(hass, ready, clock, connected, server):
     show(hass)
     refusal(server, HTTPStatus.UPGRADE_REQUIRED, "too_old")
@@ -240,6 +291,7 @@ async def test_answers_that_make_no_sense_do_no_harm(hass, ready, clock, connect
     odd = [
         {"parts": 5},
         {"next_call_s": -1, "parts": {"solar": []}},
+        {"time": "2030-13-01T00:00:00Z", "parts": {"solar": {"stored_until": "2030-02-31T00:00:00Z"}}},
         {"next_call_s": "soon", "time": 7, "parts": {"solar": {"plan": "x", "stored_until": "yesterday"}}},
         {"address": "https://example.com", "update_to": "<b>", "parts": {"solar": {"problem": "not_allowed"}}},
     ]

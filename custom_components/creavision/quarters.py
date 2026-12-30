@@ -9,6 +9,7 @@ from datetime import UTC, datetime, timedelta
 
 QUARTER = timedelta(minutes=15)
 KEPT = 672  # 7 days
+MOST_W = 1e6  # no home reaches it: a broken sensor, and the server would refuse the whole call
 LEAST_S = 600  # a value that was missing for more than 5 of the 15 minutes is left out
 
 
@@ -43,13 +44,13 @@ class Quarters:
         finished = self._start is not None and start != self._start and self._finish()
         self._start = start
         for name, value in values.items():
-            if value is not None:
+            if value is not None and abs(value) <= MOST_W:
                 self._sums[name] = self._sums.get(name, 0.0) + value * seconds
                 self._seconds[name] = self._seconds.get(name, 0.0) + seconds
         if hidden:
             self._hidden += seconds
         for key, watts in drawn.items():
-            if watts > 0.1 * usual[key]:
+            if 0.1 * usual[key] < watts <= MOST_W:
                 self._on[key] = self._on.get(key, 0.0) + seconds
                 self._energy[key] = self._energy.get(key, 0.0) + watts * seconds / 3600
         return finished

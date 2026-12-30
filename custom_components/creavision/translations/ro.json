@@ -119,7 +119,8 @@
           "house": "Casa",
           "devices": "Dispozitivele",
           "connect": "Conectează un cont",
-          "disconnect": "Deconectează contul"
+          "disconnect": "Deconectează contul",
+          "without": "Continuă fără cont"
         }
       },
       "readings": {
