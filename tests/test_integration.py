@@ -1,70 +1,24 @@
 """The integration in a real Home Assistant core with a made-up house."""
 
-from datetime import timedelta
 import json
 from pathlib import Path
 import re
-from unittest.mock import patch
 
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import State
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
-from homeassistant.setup import async_setup_component
-from homeassistant.util import dt as dt_util
 import pytest
 from pytest_homeassistant_custom_component.common import (
-    async_fire_time_changed,
     async_mock_service,
     mock_restore_cache_with_extra_data,
 )
 
-from .conftest import HOUSE, READINGS, show
+from custom_components.creavision.const import VERSION
+
+from .conftest import HOUSE, READINGS, show, start, value
 
 ROOT = Path(__file__).parents[1] / "custom_components" / "creavision"
-
-
-class Clock:
-    """Moves Home Assistant's time and the hub's together."""
-
-    def __init__(self, hass, freezer):
-        self.hass, self.freezer, self.seconds = hass, freezer, 1000.0
-
-    async def go(self, seconds):
-        for _ in range(0, seconds, 10):
-            self.seconds += 10
-            self.freezer.tick(timedelta(seconds=10))
-            async_fire_time_changed(self.hass, dt_util.utcnow())
-            await self.hass.async_block_till_done()
-
-
-@pytest.fixture
-async def clock(hass, freezer):
-    freezer.move_to("2030-01-10 12:00:00+00:00")
-    c = Clock(hass, freezer)
-    with patch("custom_components.creavision.hub.clock.monotonic", lambda: c.seconds):
-        yield c
-
-
-@pytest.fixture
-async def ready(hass):
-    """The parts of Home Assistant that the integration builds on."""
-    with patch("homeassistant.components.frontend.async_setup", return_value=True):
-        hass.data["frontend_extra_module_url"] = set()
-        assert await async_setup_component(hass, "http", {})
-        assert await async_setup_component(hass, "websocket_api", {})
-        yield
-
-
-async def start(hass, entry):
-    entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done()
-
-
-def value(hass, entry, key, domain="sensor"):
-    entity = er.async_get(hass).async_get_entity_id(domain, "creavision", f"{entry.entry_id}_{key}")
-    return hass.states.get(entity)
 
 
 async def test_set_up_from_the_first_step_to_the_last(hass, ready, clock):
@@ -99,6 +53,8 @@ async def test_set_up_from_the_first_step_to_the_last(hass, ready, clock):
     step = await flow.async_configure(step["flow_id"], boiler)
     assert step["errors"] == {"base": "hours_incomplete"}
     step = await flow.async_configure(step["flow_id"], {**boiler, "hours_to": "18:00:00"})
+    assert step["menu_options"] == ["connect", "later"]
+    step = await flow.async_configure(step["flow_id"], {"next_step_id": "later"})
     assert step["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     saved = step["result"].options
@@ -236,11 +192,16 @@ def test_both_languages_say_the_same_things():
     assert set(find.findall(first)) == set(find.findall(second))
 
 
-def test_it_calls_nobody():
+def test_only_one_file_talks_to_the_server():
     for file in ROOT.rglob("*"):
-        if file.suffix in (".py", ".js"):
+        if file.suffix in (".py", ".js") and file.name != "client.py":
             text = file.read_text()
             assert not re.search(
-                r"aiohttp|async_get_clientsession|requests\.|urllib|\bfetch\(|XMLHttpRequest|WebSocket\(", text
+                r"\bClientSession|import aiohttp|requests\.|urllib|\bfetch\(|XMLHttpRequest|WebSocket\(", text
             )
+    assert "allow_redirects=False" in (ROOT / "client.py").read_text()
     assert json.loads((ROOT / "manifest.json").read_text())["requirements"] == []
+
+
+def test_the_versions_agree():
+    assert json.loads((ROOT / "manifest.json").read_text())["version"] == VERSION

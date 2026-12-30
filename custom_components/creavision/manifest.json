@@ -7,9 +7,9 @@
   "dependencies": ["frontend", "http", "websocket_api"],
   "documentation": "https://github.com/CreavisionTechnology/creavision-ha",
   "integration_type": "service",
-  "iot_class": "calculated",
+  "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/CreavisionTechnology/creavision-ha/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "0.1.0"
+  "version": "0.2.0"
 }

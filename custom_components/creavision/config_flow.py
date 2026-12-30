@@ -2,16 +2,31 @@
 
 from __future__ import annotations
 
+from asyncio import Task, sleep
+from collections.abc import Mapping
+import re
+import time as clock
 from typing import Any
 from uuid import uuid4
 
-from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlowWithReload
+from homeassistant.config_entries import (
+    SOURCE_REAUTH,
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlowWithReload,
+)
 from homeassistant.const import PERCENTAGE, UnitOfElectricPotential, UnitOfEnergy, UnitOfPower, UnitOfTemperature
 from homeassistant.core import callback
+from homeassistant.data_entry_flow import section
 from homeassistant.helpers import selector as sel
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 import voluptuous as vol
 
+from . import client
 from .const import (
+    ACCOUNT_KEY,
+    ADDRESS,
     BATTERY_INVERTED,
     BATTERY_KWH,
     BATTERY_LEVEL,
@@ -24,6 +39,7 @@ from .const import (
     DEVICES,
     DISCHARGE_CURRENT,
     DOMAIN,
+    ENDED,
     ENTITY,
     GRID_INVERTED,
     GRID_POWER,
@@ -37,11 +53,13 @@ from .const import (
     PANELS_KW,
     POWER_ENTITY,
     POWER_W,
+    SERVER,
     SOLAR_POWER,
     TARGET,
     UPS_LEVEL,
 )
 from .hub import read
+from .link import async_end
 from .rules import ABOVE_UPS
 from .words import describe
 
@@ -223,7 +241,120 @@ class Steps:
         )  # fmt: skip
 
 
-class CreavisionConfigFlow(Steps, ConfigFlow, domain=DOMAIN):
+class Account:
+    """The steps that connect an account: say what is sent, show a code, wait until the person allows it there."""
+
+    _request: dict[str, Any]
+    _server = SERVER
+    _account: dict[str, Any]
+    _problem: str | None = None
+    _task: Task[str] | None = None
+
+    async def _connected(self) -> ConfigFlowResult:
+        raise NotImplementedError
+
+    async def async_step_connect(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Say what is sent, then ask for a code."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            self._server = user_input.get("more", {}).get("server", SERVER).strip().rstrip("/")
+            if not client.is_ours(self._server):
+                errors["base"] = "not_ours"
+            else:
+                errors = await self._ask()
+                if not errors:
+                    return await self.async_step_waiting()
+        elif self._problem:
+            errors["base"], self._problem = self._problem, None
+        more = section(
+            vol.Schema({vol.Optional("server", default=self._server): sel.TextSelector()}), {"collapsed": True}
+        )
+        return self.async_show_form(
+            step_id="connect", data_schema=vol.Schema({vol.Required("more"): more}), errors=errors
+        )
+
+    async def _ask(self) -> dict[str, str]:
+        try:
+            answer = await client.ask(async_get_clientsession(self.hass), self._server, None)
+        except client.Refused as no:
+            known = {"too_old": "too_old", "slow_down": "slow_down"}
+            return {"base": known.get(no.code, "no_answer")}
+        except client.ServerError:
+            return {"base": "no_answer"}
+        code, link = str(answer.get("code")), str(answer.get("link"))
+        page = re.fullmatch(r"(https://[^/]+)/[A-Za-z0-9/_-]*", link)
+        if (
+            answer.get("state") != "waiting"
+            or not isinstance(answer.get("request"), str)
+            or not re.fullmatch(r"[A-Z0-9-]{4,20}", code)
+            or not page
+            or not client.is_ours(page[1])
+        ):
+            return {"base": "no_answer"}
+        self._request = answer
+        return {}
+
+    async def async_step_waiting(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Show the code until the person has decided."""
+        if self._task is None:
+            self._task = self.hass.async_create_task(self._wait(), "creavision connect")
+        if not self._task.done():
+            return self.async_show_progress(
+                step_id="waiting",
+                progress_action="waiting",
+                description_placeholders={"code": self._request["code"], "link": self._request["link"]},
+                progress_task=self._task,
+            )
+        outcome = "no_answer" if self._task.exception() else self._task.result()
+        self._task = None
+        if outcome == "allowed":
+            return self.async_show_progress_done(next_step_id="allowed")
+        self._problem = outcome
+        return self.async_show_progress_done(next_step_id="connect")
+
+    async def _wait(self) -> str:
+        """Ask again and again. Returns allowed, refused, expired or no_answer."""
+        session = async_get_clientsession(self.hass)
+        until = clock.monotonic() + 900  # the server ends a code sooner
+        pause = self._request.get("ask_again_s")
+        pause = min(max(pause, 2), 60) if isinstance(pause, int) else 5
+        wait = pause
+        while clock.monotonic() < until:
+            await sleep(wait)
+            wait = pause
+            try:
+                answer = await client.ask(session, self._server, self._request["request"])
+            except client.Refused as no:
+                if no.wait is None:
+                    return "no_answer"
+                wait = max(no.wait, pause)
+                continue
+            except client.ServerError:
+                continue
+            state = answer.get("state")
+            if state == "waiting":
+                continue
+            if state != "allowed":
+                return "expired" if state == "expired" else "refused"
+            key, address = answer.get("key"), answer.get("address", self._server)
+            if not isinstance(key, str) or not 10 <= len(key) <= 200 or not client.is_ours(str(address)):
+                return "no_answer"
+            self._account = {ACCOUNT_KEY: key, ADDRESS: address}
+            return "allowed"
+        return "expired"
+
+    async def async_step_allowed(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Keep the key."""
+        return await self._connected()
+
+    @callback
+    def async_remove(self) -> None:
+        """Stop asking when the person closes the window."""
+        if self._task:
+            self._task.cancel()
+
+
+class CreavisionConfigFlow(Steps, Account, ConfigFlow, domain=DOMAIN):
     """The first set-up."""
 
     VERSION = 1
@@ -243,7 +374,24 @@ class CreavisionConfigFlow(Steps, ConfigFlow, domain=DOMAIN):
         return await self.async_step_devices()
 
     async def _finish(self) -> ConfigFlowResult:
+        return await self.async_step_account()
+
+    async def async_step_account(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Offer the account."""
+        return self.async_show_menu(step_id="account", menu_options=["connect", "later"])
+
+    async def async_step_later(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Go on without an account."""
         return self.async_create_entry(title="Solar", data={}, options=self.settings)
+
+    async def _connected(self) -> ConfigFlowResult:
+        if self.source == SOURCE_REAUTH:
+            return self.async_update_reload_and_abort(self._get_reauth_entry(), data=self._account)
+        return self.async_create_entry(title="Solar", data=self._account, options=self.settings)
+
+    async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
+        """The account ended the connection: connect again."""
+        return await self.async_step_connect()
 
     @staticmethod
     @callback
@@ -252,7 +400,7 @@ class CreavisionConfigFlow(Steps, ConfigFlow, domain=DOMAIN):
         return CreavisionOptionsFlow(config_entry)
 
 
-class CreavisionOptionsFlow(Steps, OptionsFlowWithReload):
+class CreavisionOptionsFlow(Steps, Account, OptionsFlowWithReload):
     """Change one part of the settings."""
 
     def __init__(self, entry: ConfigEntry) -> None:
@@ -261,7 +409,39 @@ class CreavisionOptionsFlow(Steps, OptionsFlowWithReload):
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Ask which part."""
-        return self.async_show_menu(step_id="init", menu_options=["readings", "house", "devices"])
+        data = self.config_entry.data
+        account = (
+            ["disconnect"] if data.get(ACCOUNT_KEY) else ["connect", "without"] if data.get(ENDED) else ["connect"]
+        )
+        return self.async_show_menu(step_id="init", menu_options=["readings", "house", "devices", *account])
+
+    @callback
+    def _save(self, data: dict[str, Any]) -> None:
+        for flow in self.hass.config_entries.flow.async_progress_by_handler(DOMAIN):
+            if flow["context"].get("source") == SOURCE_REAUTH:
+                self.hass.config_entries.flow.async_abort(flow["flow_id"])
+        self.hass.config_entries.async_update_entry(self.config_entry, data=data)
+        self.hass.config_entries.async_schedule_reload(self.config_entry.entry_id)
+
+    async def _connected(self) -> ConfigFlowResult:
+        self._save(self._account)
+        return self.async_abort(reason="connected")
+
+    async def async_step_disconnect(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """End the connection."""
+        if user_input is None:
+            return self.async_show_form(step_id="disconnect")
+        known = await async_end(self.hass, dict(self.config_entry.data))
+        return self._forget("disconnected" if known else "disconnected_here")
+
+    async def async_step_without(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """The account ended the connection, and the person leaves it so."""
+        return self._forget("disconnected")
+
+    def _forget(self, reason: str) -> ConfigFlowResult:
+        data = self.config_entry.data
+        self._save({k: v for k, v in data.items() if k not in (ACCOUNT_KEY, ADDRESS, ENDED)})
+        return self.async_abort(reason=reason)
 
     async def _finish(self) -> ConfigFlowResult:
         return self.async_create_entry(data=self.settings)

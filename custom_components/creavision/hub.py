@@ -49,6 +49,7 @@ from .const import (
     STEP_SECONDS,
     UPS_LEVEL,
 )
+from .link import Link
 from .rules import Flows, Heater, House, Readings, Watcher, flows, grid_from_rest
 
 type CreavisionConfigEntry = ConfigEntry[Hub]
@@ -158,6 +159,7 @@ class Hub:
             House(o[BATTERY_KWH], o[UPS_LEVEL], o[CAUTIOUS_LEVEL], o[INVERTER_W], o.get(CHARGE_LIMIT)),
             [Heater(d[KEY], d[POWER_W], d[ENTITY].startswith("climate."), _hours(d)) for d in self.devices],
         )
+        self.link = Link(hass, entry)
         self.readings = Readings()
         self.flows = Flows()
         self.missing: set[str] = set()
@@ -192,12 +194,14 @@ class Hub:
         self._last = now
         if 0 < dt <= LONGEST_STEP:
             self._count(dt / 3.6e6)
+            self._average(dt)
 
         readings, missing = read(self.hass, self.options)
         self._hold(now, readings, missing)
         self.readings, self.missing = readings, missing
         self.drawn = {d[KEY]: device_power(self.hass, d) for d in self.devices}
         self.flows = flows(readings) if None not in (readings.solar, readings.house, readings.battery) else Flows()
+        self.watcher.planned = self.link.plan.level(dt_util.utcnow()) if self.link.plan else None
         local = dt_util.now()
         self.watcher.step(now, local.time(), local.date(), readings, self.drawn)
 
@@ -234,3 +238,18 @@ class Hub:
         }
         for name, watts in powers.items():
             self.energy[name] = self.energy.get(name, 0.0) + watts * kwh_per_watt
+
+    def _average(self, dt: float) -> None:
+        """Count the time since the last step into the quarter of an hour that is sent to the account."""
+        r = self.readings
+        values = {
+            "battery_pct": None if r.level is None else min(max(r.level, 0), 100),
+            "sun_w": None if r.solar is None else max(r.solar, 0),
+            "house_w": None if r.house is None else max(r.house, 0),
+            "battery_w": r.battery,
+            "grid_w": r.grid,
+            "keep_pct": self.watcher.keep,
+        }
+        usual = {d[KEY]: d[POWER_W] for d in self.devices}
+        at = dt_util.utcnow() - timedelta(seconds=dt)
+        self.link.add(at, dt, values, self.watcher.full, self.drawn, usual)
