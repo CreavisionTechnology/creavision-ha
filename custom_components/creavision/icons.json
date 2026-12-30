@@ -1,0 +1,30 @@
+{
+  "entity": {
+    "sensor": {
+      "solar_power": {
+        "default": "mdi:white-balance-sunny"
+      },
+      "house_power": {
+        "default": "mdi:home-lightning-bolt-outline"
+      },
+      "grid_power": {
+        "default": "mdi:transmission-tower"
+      },
+      "keep_level": {
+        "default": "mdi:battery-lock"
+      },
+      "spare_energy": {
+        "default": "mdi:battery-plus-variant"
+      },
+      "device_wish": {
+        "default": "mdi:eye-outline"
+      },
+      "sun_to_house_energy": {
+        "default": "mdi:solar-power"
+      },
+      "heat_from_sun_energy": {
+        "default": "mdi:sun-thermometer-outline"
+      }
+    }
+  }
+}

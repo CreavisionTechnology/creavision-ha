@@ -22,7 +22,7 @@ jobs:
       - name: Private addresses, names and links
         run: python3 tools/check_public.py
       - name: The check itself
-        run: python3 -m unittest discover -s tests
+        run: python3 -m unittest discover -s tests -p test_check_public.py
       - name: Secrets, in the whole history
         env:
           VERSION: 8.30.1

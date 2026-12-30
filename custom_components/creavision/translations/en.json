@@ -1,0 +1,241 @@
+{
+  "config": {
+    "step": {
+      "readings": {
+        "title": "What to read",
+        "description": "Pick the entities that show these values. It does not matter which integration brings them. Nothing leaves your home.",
+        "data": {
+          "battery_level": "Battery percent",
+          "solar_power": "Solar power",
+          "house_power": "House power",
+          "battery_power": "Battery power",
+          "battery_charge_current": "Battery charging current",
+          "battery_discharge_current": "Battery discharging current",
+          "battery_voltage": "Battery voltage",
+          "charge_limit_voltage": "Inverter's charge limit",
+          "grid_power": "Grid power"
+        },
+        "data_description": {
+          "battery_power": "Or leave it empty and choose the charging current and the voltage.",
+          "battery_charge_current": "If one sensor shows both directions, choose it here and leave the next one empty.",
+          "charge_limit_voltage": "Optional. With the voltage it finds sun that the inverter hides when the battery is full.",
+          "grid_power": "Optional. Without it, it is worked out from the others."
+        }
+      },
+      "check": {
+        "title": "Is this right?",
+        "description": "This is what it reads now:\n\n{now}\n\nIf a direction is the wrong way round, turn its switch on. You then see the sentences again.",
+        "data": {
+          "battery_inverted": "Turn the battery round",
+          "grid_inverted": "Turn the grid round"
+        }
+      },
+      "house": {
+        "title": "Your house",
+        "data": {
+          "battery_kwh": "Battery size",
+          "ups_level": "UPS level",
+          "cautious_level": "Cautious level",
+          "inverter_w": "Inverter power",
+          "panels_kw": "Size of the solar panels"
+        },
+        "data_description": {
+          "ups_level": "What you always keep for a power cut.",
+          "cautious_level": "Heaters would run only while the battery is above this."
+        }
+      },
+      "devices": {
+        "title": "What could use spare sun",
+        "description": "Up to four plugs or climate devices, the most important first. This version only watches: it shows what it would do and switches nothing. You can leave this empty.",
+        "data": {
+          "devices": "Devices"
+        }
+      },
+      "device": {
+        "title": "{device} ({place}/{count})",
+        "data": {
+          "name": "Name on the dashboard",
+          "power_w": "Usual power while it runs",
+          "power_entity": "Its measured power",
+          "hours_from": "Allowed from",
+          "hours_to": "Allowed until",
+          "climate_mode": "Use spare sun for",
+          "target": "Target while there is sun to spare"
+        },
+        "data_description": {
+          "power_entity": "Optional. Without it, the usual power counts while the device is on.",
+          "hours_from": "Leave both hours empty for no limit."
+        }
+      }
+    },
+    "error": {
+      "battery_power_missing": "Choose the battery power, or the charging current together with the voltage.",
+      "cautious_too_low": "It must be at least 5 points above the UPS level.",
+      "too_many_devices": "Up to four devices.",
+      "hours_incomplete": "Fill in both hours or none."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "What do you want to change?",
+        "menu_options": {
+          "readings": "Readings",
+          "house": "The house",
+          "devices": "Devices"
+        }
+      },
+      "readings": {
+        "title": "What to read",
+        "description": "Pick the entities that show these values. It does not matter which integration brings them. Nothing leaves your home.",
+        "data": {
+          "battery_level": "Battery percent",
+          "solar_power": "Solar power",
+          "house_power": "House power",
+          "battery_power": "Battery power",
+          "battery_charge_current": "Battery charging current",
+          "battery_discharge_current": "Battery discharging current",
+          "battery_voltage": "Battery voltage",
+          "charge_limit_voltage": "Inverter's charge limit",
+          "grid_power": "Grid power"
+        },
+        "data_description": {
+          "battery_power": "Or leave it empty and choose the charging current and the voltage.",
+          "battery_charge_current": "If one sensor shows both directions, choose it here and leave the next one empty.",
+          "charge_limit_voltage": "Optional. With the voltage it finds sun that the inverter hides when the battery is full.",
+          "grid_power": "Optional. Without it, it is worked out from the others."
+        }
+      },
+      "check": {
+        "title": "Is this right?",
+        "description": "This is what it reads now:\n\n{now}\n\nIf a direction is the wrong way round, turn its switch on. You then see the sentences again.",
+        "data": {
+          "battery_inverted": "Turn the battery round",
+          "grid_inverted": "Turn the grid round"
+        }
+      },
+      "house": {
+        "title": "Your house",
+        "data": {
+          "battery_kwh": "Battery size",
+          "ups_level": "UPS level",
+          "cautious_level": "Cautious level",
+          "inverter_w": "Inverter power",
+          "panels_kw": "Size of the solar panels"
+        },
+        "data_description": {
+          "ups_level": "What you always keep for a power cut.",
+          "cautious_level": "Heaters would run only while the battery is above this."
+        }
+      },
+      "devices": {
+        "title": "What could use spare sun",
+        "description": "Up to four plugs or climate devices, the most important first. This version only watches: it shows what it would do and switches nothing. You can leave this empty.",
+        "data": {
+          "devices": "Devices"
+        }
+      },
+      "device": {
+        "title": "{device} ({place}/{count})",
+        "data": {
+          "name": "Name on the dashboard",
+          "power_w": "Usual power while it runs",
+          "power_entity": "Its measured power",
+          "hours_from": "Allowed from",
+          "hours_to": "Allowed until",
+          "climate_mode": "Use spare sun for",
+          "target": "Target while there is sun to spare"
+        },
+        "data_description": {
+          "power_entity": "Optional. Without it, the usual power counts while the device is on.",
+          "hours_from": "Leave both hours empty for no limit."
+        }
+      }
+    },
+    "error": {
+      "battery_power_missing": "Choose the battery power, or the charging current together with the voltage.",
+      "cautious_too_low": "It must be at least 5 points above the UPS level.",
+      "too_many_devices": "Up to four devices.",
+      "hours_incomplete": "Fill in both hours or none."
+    }
+  },
+  "selector": {
+    "climate_mode": {
+      "options": {
+        "heat": "Heating",
+        "cool": "Cooling"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "missing_reading": {
+        "name": "Reading missing"
+      }
+    },
+    "sensor": {
+      "solar_power": {
+        "name": "Sun"
+      },
+      "house_power": {
+        "name": "House"
+      },
+      "battery_power": {
+        "name": "Battery power"
+      },
+      "grid_power": {
+        "name": "Grid"
+      },
+      "battery_level": {
+        "name": "Battery"
+      },
+      "keep_level": {
+        "name": "Level to keep"
+      },
+      "spare_energy": {
+        "name": "Energy to spare"
+      },
+      "solar_energy": {
+        "name": "Sun energy"
+      },
+      "house_energy": {
+        "name": "House energy"
+      },
+      "grid_import_energy": {
+        "name": "Energy bought"
+      },
+      "grid_export_energy": {
+        "name": "Energy sent to the grid"
+      },
+      "battery_charge_energy": {
+        "name": "Energy into the battery"
+      },
+      "battery_discharge_energy": {
+        "name": "Energy from the battery"
+      },
+      "sun_to_house_energy": {
+        "name": "Sun straight to the house"
+      },
+      "grid_to_house_energy": {
+        "name": "Grid straight to the house"
+      },
+      "heat_from_sun_energy": {
+        "name": "Devices run by the sun"
+      },
+      "device_energy": {
+        "name": "{device} energy"
+      },
+      "device_power": {
+        "name": "{device} power"
+      },
+      "device_wish": {
+        "name": "{device} would",
+        "state": {
+          "off": "stay off",
+          "would_run": "run",
+          "would_try": "be tried"
+        }
+      }
+    }
+  }
+}
