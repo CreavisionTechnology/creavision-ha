@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 DOMAIN = "creavision"
-VERSION = "0.2.0"
+VERSION = "0.2.1"
 
 STEP_SECONDS = 10
 ENERGY_WRITE_SECONDS = 60
