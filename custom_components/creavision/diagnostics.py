@@ -33,4 +33,12 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: Creavis
         "missing": sorted(hub.missing),
         "flows": asdict(hub.flows),
         "debt": round(hub.watcher.debt, 2),
+        "account": {
+            "connected": hub.link.connected,
+            "last_call": hub.link.last_call,
+            "next_call": hub.link.next_call,
+            "quarters_kept": len(hub.link.quarters.done),
+            "no_plan": hub.link.no_plan,
+            "plan": {k: hub.link.plan.raw[k] for k in ("made_at", "from", "keep_pct")} if hub.link.plan else None,
+        },
     }

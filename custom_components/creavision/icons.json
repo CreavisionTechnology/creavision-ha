@@ -24,6 +24,14 @@
       },
       "heat_from_sun_energy": {
         "default": "mdi:sun-thermometer-outline"
+      },
+      "last_call": {
+        "default": "mdi:cloud-clock-outline"
+      }
+    },
+    "button": {
+      "update_now": {
+        "default": "mdi:cloud-refresh-outline"
       }
     }
   }

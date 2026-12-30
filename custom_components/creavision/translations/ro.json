@@ -3,7 +3,7 @@
     "step": {
       "readings": {
         "title": "Ce se citește",
-        "description": "Alege entitățile care arată aceste valori. Nu contează ce integrare le aduce. Nimic nu pleacă din casa ta.",
+        "description": "Alege entitățile care arată aceste valori. Nu contează ce integrare le aduce. Nimic nu pleacă din casa ta dacă nu conectezi un cont Creavision.",
         "data": {
           "battery_level": "Procentul bateriei",
           "solar_power": "Puterea solară",
@@ -66,13 +66,48 @@
           "power_entity": "Opțional. Fără el, se socotește puterea obișnuită cât dispozitivul este pornit.",
           "hours_from": "Lasă ambele ore goale pentru fără limită."
         }
+      },
+      "connect": {
+        "title": "Conectează contul Creavision",
+        "description": "**Se trimit cam la fiecare 3 ore**\n- Mediile pe 15 minute ale puterii bateriei, soarelui, casei și rețelei. Puterea casei arată și când este cineva acasă.\n- Pentru fiecare dispozitiv ales: priză sau climă, puterea, minutele de funcționare și energia.\n- Mărimile și nivelurile scrise de tine.\n- Locul casei, rotunjit la aproximativ 5 km, pentru prognoză.\n\n**Nu se trimit niciodată**\n- Numele entităților, camerelor sau dispozitivelor.\n- Alte entități, temperaturile din camere sau adresa exactă.\n\nUrmează un cod pe care îl scrii pe pagina Creavision. Integrarea nu îți vede niciodată parola.",
+        "sections": {
+          "more": {
+            "name": "Alt server",
+            "data": {
+              "server": "Adresa"
+            },
+            "data_description": {
+              "server": "Las-o așa cum este, dacă nu ți-a cerut Creavision să încerci alta."
+            }
+          }
+        }
+      },
+      "account": {
+        "title": "Cont Creavision",
+        "description": "Cu un cont primești un plan pentru zilele următoare: cât de plină să fie ținută bateria, oră de oră, după prognoza meteo și după ce produce chiar acoperișul tău. Fără cont, panoul merge la fel și contează nivelul prudent.",
+        "menu_options": {
+          "connect": "Conectează un cont",
+          "later": "Continuă fără cont"
+        }
       }
     },
     "error": {
       "battery_power_missing": "Alege puterea bateriei, sau curentul de încărcare împreună cu tensiunea.",
       "cautious_too_low": "Trebuie să fie cu cel puțin 5 puncte peste nivelul UPS.",
       "too_many_devices": "Cel mult patru dispozitive.",
-      "hours_incomplete": "Completează ambele ore sau niciuna."
+      "hours_incomplete": "Completează ambele ore sau niciuna.",
+      "not_ours": "Aceasta nu este o adresă Creavision.",
+      "no_answer": "Serverul nu a răspuns. Încearcă mai târziu sau continuă fără cont.",
+      "slow_down": "Prea multe încercări. Așteaptă o oră și încearcă din nou.",
+      "too_old": "Versiunea este prea veche pentru conectare. Actualizează întâi integrarea.",
+      "refused": "Conectarea a fost refuzată în cont.",
+      "expired": "Codul a expirat. Continuă ca să primești altul."
+    },
+    "progress": {
+      "waiting": "Deschide [{link}]({link}), autentifică-te și scrie acest cod:\n\n# {code}\n\nFereastra continuă singură după ce ai permis conectarea. Codul merge 10 minute."
+    },
+    "abort": {
+      "reauth_successful": "Contul este conectat din nou."
     }
   },
   "options": {
@@ -82,12 +117,14 @@
         "menu_options": {
           "readings": "Citirile",
           "house": "Casa",
-          "devices": "Dispozitivele"
+          "devices": "Dispozitivele",
+          "connect": "Conectează un cont",
+          "disconnect": "Deconectează contul"
         }
       },
       "readings": {
         "title": "Ce se citește",
-        "description": "Alege entitățile care arată aceste valori. Nu contează ce integrare le aduce. Nimic nu pleacă din casa ta.",
+        "description": "Alege entitățile care arată aceste valori. Nu contează ce integrare le aduce. Nimic nu pleacă din casa ta dacă nu conectezi un cont Creavision.",
         "data": {
           "battery_level": "Procentul bateriei",
           "solar_power": "Puterea solară",
@@ -150,13 +187,46 @@
           "power_entity": "Opțional. Fără el, se socotește puterea obișnuită cât dispozitivul este pornit.",
           "hours_from": "Lasă ambele ore goale pentru fără limită."
         }
+      },
+      "connect": {
+        "title": "Conectează contul Creavision",
+        "description": "**Se trimit cam la fiecare 3 ore**\n- Mediile pe 15 minute ale puterii bateriei, soarelui, casei și rețelei. Puterea casei arată și când este cineva acasă.\n- Pentru fiecare dispozitiv ales: priză sau climă, puterea, minutele de funcționare și energia.\n- Mărimile și nivelurile scrise de tine.\n- Locul casei, rotunjit la aproximativ 5 km, pentru prognoză.\n\n**Nu se trimit niciodată**\n- Numele entităților, camerelor sau dispozitivelor.\n- Alte entități, temperaturile din camere sau adresa exactă.\n\nUrmează un cod pe care îl scrii pe pagina Creavision. Integrarea nu îți vede niciodată parola.",
+        "sections": {
+          "more": {
+            "name": "Alt server",
+            "data": {
+              "server": "Adresa"
+            },
+            "data_description": {
+              "server": "Las-o așa cum este, dacă nu ți-a cerut Creavision să încerci alta."
+            }
+          }
+        }
+      },
+      "disconnect": {
+        "title": "Deconectează contul",
+        "description": "Nu se mai trimite nimic și nu mai vine un plan nou. Contează din nou nivelul prudent. Istoricul rămâne în contul tău până ștergi dispozitivul acolo."
       }
     },
     "error": {
       "battery_power_missing": "Alege puterea bateriei, sau curentul de încărcare împreună cu tensiunea.",
       "cautious_too_low": "Trebuie să fie cu cel puțin 5 puncte peste nivelul UPS.",
       "too_many_devices": "Cel mult patru dispozitive.",
-      "hours_incomplete": "Completează ambele ore sau niciuna."
+      "hours_incomplete": "Completează ambele ore sau niciuna.",
+      "not_ours": "Aceasta nu este o adresă Creavision.",
+      "no_answer": "Serverul nu a răspuns. Încearcă mai târziu sau continuă fără cont.",
+      "slow_down": "Prea multe încercări. Așteaptă o oră și încearcă din nou.",
+      "too_old": "Versiunea este prea veche pentru conectare. Actualizează întâi integrarea.",
+      "refused": "Conectarea a fost refuzată în cont.",
+      "expired": "Codul a expirat. Continuă ca să primești altul."
+    },
+    "progress": {
+      "waiting": "Deschide [{link}]({link}), autentifică-te și scrie acest cod:\n\n# {code}\n\nFereastra continuă singură după ce ai permis conectarea. Codul merge 10 minute."
+    },
+    "abort": {
+      "connected": "Contul este conectat. Primul plan vine în aproximativ o jumătate de oră.",
+      "disconnected": "Contul este deconectat.",
+      "disconnected_here": "Contul este deconectat aici, dar serverul nu a răspuns. Încheie conexiunea casei și în cont, la Integrări."
     }
   },
   "selector": {
@@ -235,7 +305,40 @@
           "would_run": "merge",
           "would_try": "fi încercat"
         }
+      },
+      "last_call": {
+        "name": "Ultimul apel către cont"
       }
+    },
+    "button": {
+      "update_now": {
+        "name": "Actualizează acum"
+      }
+    }
+  },
+  "exceptions": {
+    "not_connected": {
+      "message": "Niciun cont conectat."
+    },
+    "wait": {
+      "message": "Așteaptă {minutes} min până la următorul apel."
+    },
+    "no_answer": {
+      "message": "Serverul nu a răspuns. Se încearcă din nou automat."
+    }
+  },
+  "issues": {
+    "too_old": {
+      "title": "Actualizează integrarea Creavision",
+      "description": "Versiunea aceasta nu mai este acceptată, deci nu mai vine un plan nou. Panoul și ultimul plan merg mai departe. Actualizează integrarea din Marketplace (HACS)."
+    },
+    "update": {
+      "title": "O actualizare pentru integrarea Creavision",
+      "description": "Actualizează integrarea la versiunea {version} din Marketplace (HACS)."
+    },
+    "clock": {
+      "title": "Ceasul din Home Assistant este greșit",
+      "description": "Diferă cu peste 10 minute de cel al serverului, deci planul este urmat la ore greșite. Verifică data și ora sistemului."
     }
   }
 }

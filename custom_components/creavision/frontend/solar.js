@@ -38,6 +38,8 @@ const TEXT = {
     r_level: "Would stay off: the battery percent is not known", r_keep: "Would stay off: keeping the battery",
     r_next: "Would stay off: next in line", r_sun: "Would stay off: not enough sun",
     watching: "This version only watches. It switches nothing and sends nothing.",
+    watching_acc: "This version only watches. It switches nothing.", account: "Your account last answered at {t}.",
+    account_none: "Your account has not answered yet.", expected: "Expected sun",
     missing: "No value now: {names}. Nothing would run until it is back.",
     battery_level: "battery percent", solar_power: "sun", house_power: "house", battery_power: "battery power", grid_power: "grid",
     made: "Made", used: "Used", bought: "Bought", heat: "Devices from sun", sun_house: "Sun and house",
@@ -64,6 +66,8 @@ const TEXT = {
     r_level: "Ar sta oprit: procentul bateriei nu se știe", r_keep: "Ar sta oprit: se păstrează bateria",
     r_next: "Ar sta oprit: urmează la rând", r_sun: "Ar sta oprit: nu e destul soare",
     watching: "Această versiune doar privește. Nu comută nimic și nu trimite nimic.",
+    watching_acc: "Această versiune doar privește. Nu comută nimic.", account: "Contul tău a răspuns ultima dată la {t}.",
+    account_none: "Contul tău nu a răspuns încă.", expected: "Soare așteptat",
     missing: "Fără valoare acum: {names}. Nimic nu ar porni până revine.",
     battery_level: "procentul bateriei", solar_power: "soare", house_power: "casă", battery_power: "puterea bateriei", grid_power: "rețea",
     made: "Produs", used: "Consumat", bought: "Cumpărat", heat: "Dispozitive din soare", sun_house: "Soare și casă",
@@ -144,7 +148,7 @@ class CreavisionSolar extends HTMLElement {
       }
     });
     this._sizes.observe(this);
-    this._timer = setInterval(() => this._load(true), REFRESH);
+    this._timer = setInterval(() => this._ask(), REFRESH); // also the plan, which the account renews
     this.shadowRoot.addEventListener("click", this._click);
     this.shadowRoot.addEventListener("pointermove", this._point);
     this.shadowRoot.addEventListener("pointerleave", this._point, true);
@@ -169,16 +173,17 @@ class CreavisionSolar extends HTMLElement {
   }
 
   async _ask() {
-    if (this._asking) return;
+    if (this._asking || !this._hass) return;
     this._asking = true;
+    const again = !!this._info;
     try {
       this._info = (await this._hass.callWS({ type: "creavision/solar" })) || { gone: true };
     } catch (_e) {
-      this._info = { gone: true };
+      this._info ||= { gone: true };
     }
     this._asking = false;
     this._draw();
-    this._load();
+    this._load(again);
   }
 
   _click = (event) => {
@@ -449,11 +454,42 @@ class CreavisionSolar extends HTMLElement {
     const flow = this._card(this._title(this._t("now"), time) + this._flow(fw, devices));
     const side = [this._battery()];
     if (devices.length) side.push(this._wishes(devices));
-    side.push(`<p style="margin:0;font-size:14px;line-height:1.45;color:${this._c.mut};text-align:center">${this._t("watching")}</p>`);
+    side.push(`<p style="margin:0;font-size:14px;line-height:1.45;color:${this._c.mut};text-align:center">${this._account()}</p>`);
     const body = this._phone
       ? this._stack([flow, ...side])
       : `<div style="display:flex;gap:${this._gap}px;align-items:flex-start"><div style="width:${fw + 36}px;flex:none">${flow}</div>${this._stack(side, "flex:1;min-width:0")}</div>`;
     return this._warning() + body;
+  }
+
+  _account() {
+    if (!this._info.account?.connected) return this._t("watching");
+    const at = new Date(this._hass.states[this._id("last_call")]?.state);
+    if (Number.isNaN(at.getTime())) return `${this._t("watching_acc")} ${this._t("account_none")}`;
+    const near = Math.abs(Date.now() - at) < 20 * HOUR;
+    const t = at.toLocaleString(this._hass.locale?.language, {
+      ...(near ? {} : { day: "numeric", month: "long" }), hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+    });
+    return `${this._t("watching_acc")} ${this._t("account", { t })}`;
+  }
+
+  /* The coming hours of the plan, in points close enough for one line. Nothing without a plan. */
+  _coming(now) {
+    const plan = this._info.plan;
+    const keep = [];
+    const sun = [];
+    if (!plan) return { keep, sun };
+    const from = (new Date(plan.from) - this._start("today")) / HOUR;
+    const on = (list, i) => {
+      const a = Math.floor(i);
+      return i < 0 || i > list.length - 1 ? null : list[a] + ((list[a + 1] ?? list[a]) - list[a]) * (i - a);
+    };
+    for (let h = now; h <= 24; h += 0.1) {
+      const k = on(plan.keep, h - from);
+      const w = on(plan.sun, h - from - 0.5); // an hour's energy is its power in the middle of that hour
+      if (k !== null) keep.push([h, k]);
+      if (w !== null) sun.push([h, w / 1000]);
+    }
+    return { keep, sun };
   }
 
   _flow(W, devices) {
@@ -593,7 +629,7 @@ class CreavisionSolar extends HTMLElement {
         ? `<span style="width:14px;height:12px;border-radius:3px;background:${color}"></span>`
         : kind === "ring"
           ? `<span style="width:14px;height:12px;border-radius:3px;border:2px solid ${color}"></span>`
-          : `<svg aria-hidden="true" width="20" height="8"><path d="M0 4H20" stroke="${color}" stroke-width="2.5"/></svg>`;
+          : `<svg aria-hidden="true" width="20" height="8"><path d="M0 4H20" stroke="${color}" stroke-width="2.5"${kind === "dash" ? ' stroke-linecap="round" stroke-dasharray="1 6"' : ""}/></svg>`;
     return `<div style="display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:${this._c.mut}">${items.map(([text, color, kind]) => `<span style="display:flex;align-items:center;gap:7px">${mark(color, kind)}${text}</span>`).join("")}</div>`;
   }
 
@@ -619,12 +655,12 @@ class CreavisionSolar extends HTMLElement {
       for (const run of runs) {
         const d = `M${run.map((p) => `${n1(X(p[0]))} ${n1(Y(p[1]))}`).join("L")}`;
         if (s.fill) out += `<path d="${d}L${n1(X(run[run.length - 1][0]))} ${n1(Y(0))}L${n1(X(run[0][0]))} ${n1(Y(0))}Z" fill="${s.color}" fill-opacity="${s.fill}"/>`;
-        out += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+        out += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"${s.dash ? ' stroke-dasharray="1 6"' : ""}/>`;
       }
     }
     const now = new Date().getHours() + new Date().getMinutes() / 60;
     const late = now > 20.5;
-    out += `<path d="M${n1(X(now))} ${tp}V${H - b}" stroke="${c.ink}" stroke-width="1.5"/><text x="${n1(X(now) + (late ? -6 : 6))}" y="${tp + 9}" font-size="13" font-weight="600" fill="${c.ink}" text-anchor="${late ? "end" : "start"}">${this._clock(now)}</text>`;
+    out += `<path d="M${n1(X(now))} ${tp}V${H - b}" stroke="${c.ink}" stroke-width="1.5"/><text x="${n1(X(now) + (late ? -6 : 6))}" y="${tp + 9}" font-size="13" font-weight="600" fill="${c.ink}" stroke="${c.card}" stroke-width="4" paint-order="stroke" text-anchor="${late ? "end" : "start"}">${this._clock(now)}</text>`;
     this._charts[name] = { left: l, right: r, series, format };
     const tip = `<div data-tip style="display:none;position:absolute;top:8px;background:${c.ink};color:${c.card};border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.45;pointer-events:none;white-space:nowrap"></div>`;
     return `<div style="position:relative"><svg data-chart="${name}" role="img" aria-label="${series.map((s) => s.name).join(", ")}" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block;touch-action:pan-y">${out}${this._hours(W, l, r, H - 6)}</svg>${tip}</div>`;
@@ -652,11 +688,15 @@ class CreavisionSolar extends HTMLElement {
     const kw = (rows) => rows.map(([h, w]) => [h, Math.max(0, w) / 1000]);
     const sun = kw(lines.solar_power);
     const house = kw(lines.house_power);
-    const most = Math.max(0.5, ...sun.map((p) => p[1]), ...house.map((p) => p[1]));
+    const now = (Date.now() - this._start("today")) / HOUR;
+    const coming = this._coming(now);
+    const most = Math.max(0.5, ...[...sun, ...house, ...coming.sun].map((p) => p[1]));
     const top = [1, 2, 4, 6, 8, 10, 14, 20, 30, 50, 100, 200].find((v) => v >= most) || most;
     const keep = [...lines.keep_level];
     const last = this._value("keep_level");
-    if (last !== null) for (let h = keep.length ? keep[keep.length - 1][0] : 0; h <= 24; h += 0.1) keep.push([h, last]);
+    const planned = coming.keep.length ? now : 25;
+    if (last !== null) for (let h = keep.length ? keep[keep.length - 1][0] : 0; h <= Math.min(24, planned); h += 0.1) keep.push([h, last]);
+    keep.push(...coming.keep);
     const W = this._phone ? this._inner - 36 : Math.round(this._inner * 0.64) - 36;
     const empty = !sun.length && !house.length;
     const power = this._card(
@@ -665,8 +705,9 @@ class CreavisionSolar extends HTMLElement {
         this._chart("power", W, this._phone ? 220 : 240, top, [0, top / 2, top], [
           { name: this._t("sun"), color: c.sun, fill: 0.26, points: sun },
           { name: this._t("house_dev"), color: c.house, points: house },
+          ...(coming.sun.length ? [{ name: this._t("expected"), color: c.sun, dash: true, points: coming.sun }] : []),
         ], (v) => `${this._n(v, 2)} kW`) +
-        this._legend([[this._t("sun"), c.sun, "fill"], [this._t("house_dev"), c.house, "line"]]),
+        this._legend([[this._t("sun"), c.sun, "fill"], [this._t("house_dev"), c.house, "line"], ...(coming.sun.length ? [[this._t("expected"), c.sun, "dash"]] : [])]),
     );
     const level = this._card(
       this._title(this._t("battery"), "%") +

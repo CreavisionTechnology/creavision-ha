@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 DOMAIN = "creavision"
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 
 STEP_SECONDS = 10
 ENERGY_WRITE_SECONDS = 60
@@ -40,3 +40,9 @@ HOURS_FROM = "hours_from"
 HOURS_TO = "hours_to"
 CLIMATE_MODE = "climate_mode"
 TARGET = "target"
+
+# The account, kept in the entry's data
+ACCOUNT_KEY = "account_key"
+ADDRESS = "address"
+ENDED = "ended"
+SERVER = "https://connect.iot.creavision.tech"

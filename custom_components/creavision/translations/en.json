@@ -3,7 +3,7 @@
     "step": {
       "readings": {
         "title": "What to read",
-        "description": "Pick the entities that show these values. It does not matter which integration brings them. Nothing leaves your home.",
+        "description": "Pick the entities that show these values. It does not matter which integration brings them. Nothing leaves your home unless you connect a Creavision account.",
         "data": {
           "battery_level": "Battery percent",
           "solar_power": "Solar power",
@@ -66,13 +66,48 @@
           "power_entity": "Optional. Without it, the usual power counts while the device is on.",
           "hours_from": "Leave both hours empty for no limit."
         }
+      },
+      "connect": {
+        "title": "Connect your Creavision account",
+        "description": "**Sent about every 3 hours**\n- 15-minute averages of the battery, sun, house and grid power. House power also shows when someone is at home.\n- For each device you picked: plug or climate, its power, minutes on and energy.\n- The sizes and levels you typed.\n- The place of your home, rounded to about 5 km, for the forecast.\n\n**Never sent**\n- Names of entities, rooms or devices.\n- Any other entity, room temperatures, or the exact address.\n\nNext you get a code to type on the Creavision page. This integration never sees your password.",
+        "sections": {
+          "more": {
+            "name": "Another server",
+            "data": {
+              "server": "Address"
+            },
+            "data_description": {
+              "server": "Leave it as it is, unless Creavision asked you to try another one."
+            }
+          }
+        }
+      },
+      "account": {
+        "title": "Creavision account",
+        "description": "With an account you get a plan for the next days: how full to keep the battery hour by hour, from the weather forecast and what your roof really makes. Without one the dashboard works the same, and the cautious level counts.",
+        "menu_options": {
+          "connect": "Connect an account",
+          "later": "Go on without one"
+        }
       }
     },
     "error": {
       "battery_power_missing": "Choose the battery power, or the charging current together with the voltage.",
       "cautious_too_low": "It must be at least 5 points above the UPS level.",
       "too_many_devices": "Up to four devices.",
-      "hours_incomplete": "Fill in both hours or none."
+      "hours_incomplete": "Fill in both hours or none.",
+      "not_ours": "This is not a Creavision address.",
+      "no_answer": "The server did not answer. Try again later, or go on without an account.",
+      "slow_down": "Too many tries. Wait an hour and try again.",
+      "too_old": "This version is too old to connect. Update the integration first.",
+      "refused": "It was refused in the account.",
+      "expired": "The code ran out. Continue to get a new one."
+    },
+    "progress": {
+      "waiting": "Open [{link}]({link}), sign in and type this code:\n\n# {code}\n\nThis window goes on by itself when you have allowed it. The code works for 10 minutes."
+    },
+    "abort": {
+      "reauth_successful": "The account is connected again."
     }
   },
   "options": {
@@ -82,12 +117,14 @@
         "menu_options": {
           "readings": "Readings",
           "house": "The house",
-          "devices": "Devices"
+          "devices": "Devices",
+          "connect": "Connect an account",
+          "disconnect": "Disconnect the account"
         }
       },
       "readings": {
         "title": "What to read",
-        "description": "Pick the entities that show these values. It does not matter which integration brings them. Nothing leaves your home.",
+        "description": "Pick the entities that show these values. It does not matter which integration brings them. Nothing leaves your home unless you connect a Creavision account.",
         "data": {
           "battery_level": "Battery percent",
           "solar_power": "Solar power",
@@ -150,13 +187,46 @@
           "power_entity": "Optional. Without it, the usual power counts while the device is on.",
           "hours_from": "Leave both hours empty for no limit."
         }
+      },
+      "connect": {
+        "title": "Connect your Creavision account",
+        "description": "**Sent about every 3 hours**\n- 15-minute averages of the battery, sun, house and grid power. House power also shows when someone is at home.\n- For each device you picked: plug or climate, its power, minutes on and energy.\n- The sizes and levels you typed.\n- The place of your home, rounded to about 5 km, for the forecast.\n\n**Never sent**\n- Names of entities, rooms or devices.\n- Any other entity, room temperatures, or the exact address.\n\nNext you get a code to type on the Creavision page. This integration never sees your password.",
+        "sections": {
+          "more": {
+            "name": "Another server",
+            "data": {
+              "server": "Address"
+            },
+            "data_description": {
+              "server": "Leave it as it is, unless Creavision asked you to try another one."
+            }
+          }
+        }
+      },
+      "disconnect": {
+        "title": "Disconnect the account",
+        "description": "Nothing more is sent and no new plan comes. The cautious level counts again. The history stays in your account until you delete the device there."
       }
     },
     "error": {
       "battery_power_missing": "Choose the battery power, or the charging current together with the voltage.",
       "cautious_too_low": "It must be at least 5 points above the UPS level.",
       "too_many_devices": "Up to four devices.",
-      "hours_incomplete": "Fill in both hours or none."
+      "hours_incomplete": "Fill in both hours or none.",
+      "not_ours": "This is not a Creavision address.",
+      "no_answer": "The server did not answer. Try again later, or go on without an account.",
+      "slow_down": "Too many tries. Wait an hour and try again.",
+      "too_old": "This version is too old to connect. Update the integration first.",
+      "refused": "It was refused in the account.",
+      "expired": "The code ran out. Continue to get a new one."
+    },
+    "progress": {
+      "waiting": "Open [{link}]({link}), sign in and type this code:\n\n# {code}\n\nThis window goes on by itself when you have allowed it. The code works for 10 minutes."
+    },
+    "abort": {
+      "connected": "The account is connected. The first plan comes within about half an hour.",
+      "disconnected": "The account is disconnected.",
+      "disconnected_here": "The account is disconnected here, but the server did not answer. End the home in your account too, under Integrations."
     }
   },
   "selector": {
@@ -235,7 +305,40 @@
           "would_run": "run",
           "would_try": "be tried"
         }
+      },
+      "last_call": {
+        "name": "Last call to the account"
       }
+    },
+    "button": {
+      "update_now": {
+        "name": "Update now"
+      }
+    }
+  },
+  "exceptions": {
+    "not_connected": {
+      "message": "No account is connected."
+    },
+    "wait": {
+      "message": "Wait {minutes} min before the next call."
+    },
+    "no_answer": {
+      "message": "The server did not answer. It is tried again by itself."
+    }
+  },
+  "issues": {
+    "too_old": {
+      "title": "Update the Creavision integration",
+      "description": "This version is no longer served, so no new plan comes. The dashboard and the last plan go on. Update the integration in the Marketplace (HACS)."
+    },
+    "update": {
+      "title": "An update for the Creavision integration",
+      "description": "Please update the integration to version {version} in the Marketplace (HACS)."
+    },
+    "clock": {
+      "title": "The clock of Home Assistant is wrong",
+      "description": "It differs by more than 10 minutes from the server's, so the plan is followed at the wrong hours. Check the date and time of the system."
     }
   }
 }

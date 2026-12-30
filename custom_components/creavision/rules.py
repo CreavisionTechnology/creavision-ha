@@ -130,6 +130,8 @@ class Watcher:
     house: House
     heaters: list[Heater]
     debt: float = 0  # percent of the battery
+    planned: float | None = None  # the plan's level to keep now
+    full: bool = False  # the battery takes no more, so the inverter may be hiding sun
     level: float | None = None  # as used by the rules: read, or counted on for some hours
     decisions: dict[str, Decision] = field(default_factory=dict)
     _runs: dict[str, _Run] = field(default_factory=dict)
@@ -147,15 +149,23 @@ class Watcher:
 
     @property
     def keep(self) -> float:
-        """The battery percent to keep. Without a plan it is the cautious level."""
-        return self.house.cautious_level
+        """The battery percent from which a heater may run. Without a plan it is the cautious level.
+
+        It can be below the UPS level, even below zero, when the coming sun is more than enough.
+        """
+        return self.house.cautious_level if self.planned is None else self.planned
+
+    @property
+    def floor(self) -> float:
+        """How low the battery may go with heaters: the level to keep, and never under the UPS level."""
+        return max(self.keep, self.house.ups_level)
 
     @property
     def spare_kwh(self) -> float | None:
-        """Energy in the battery above the level to keep."""
+        """Energy in the battery that heaters may use."""
         if self.level is None:
             return None
-        return max(0.0, self.level - self.keep) / 100 * self.house.battery_kwh
+        return max(0.0, self.level - self.floor) / 100 * self.house.battery_kwh
 
     def step(self, now: float, at: time, day: object, r: Readings, drawn: dict[str, float]) -> dict[str, Decision]:
         """Decide again. `now` counts seconds, `drawn` is what each heater really takes now, in watts."""
@@ -167,6 +177,7 @@ class Watcher:
 
         if any(v is None for v in (r.solar, r.house, r.battery, r.grid)):
             self._buying_since = self._quiet_since = None
+            self.full = False
             return self._all_off(now, "missing")
 
         real = sum(drawn.values())
@@ -174,7 +185,7 @@ class Watcher:
         self._buying_since = (self._buying_since or now) if r.grid > BUYING_W else None
         self._quiet_since = (self._quiet_since or now) if abs(r.battery) < QUIET_W else None
         level = None if self.level is None else self.level - self.debt
-        full = self._full(now, r)
+        full = self.full = self._full(now, r)
 
         if level is not None and level <= self.house.ups_level:
             return self._all_off(now, "ups")

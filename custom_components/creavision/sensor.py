@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
+from typing import Any
 
 from homeassistant.components.sensor import (
     RestoreSensor,
@@ -62,7 +64,7 @@ NOW = (
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=PERCENTAGE,
         suggested_display_precision=0,
-        value=lambda h: h.watcher.keep,
+        value=lambda h: h.watcher.floor,
     ),
     NowDescription(
         key="spare_energy",
@@ -88,6 +90,30 @@ ENERGY = (
 DIAGNOSTIC = {"sun_to_house", "grid_to_house"}
 
 
+class LastCall(CreavisionEntity, SensorEntity):
+    """When the account last answered."""
+
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_translation_key = "last_call"
+
+    @property
+    def available(self) -> bool:
+        """Only with an account."""
+        return self.hub.link.connected
+
+    @property
+    def native_value(self) -> datetime | None:
+        """The time."""
+        return self.hub.link.last_call
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """When the next call is, and whether there is a plan."""
+        link = self.hub.link
+        return {"next_call": link.next_call, "waiting_to_be_sent": len(link.quarters.done), "no_plan": link.no_plan}
+
+
 async def async_setup_entry(
     hass: HomeAssistant, entry: CreavisionConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
@@ -95,6 +121,7 @@ async def async_setup_entry(
     hub = entry.runtime_data
     entities: list[SensorEntity] = [NowSensor(hub, d) for d in NOW]
     entities += [EnergySensor(hub, name) for name in ENERGY]
+    entities.append(LastCall(hub, "last_call"))
     for device in hub.devices:
         entities += [DevicePower(hub, device), EnergySensor(hub, f"device_{device[KEY]}", device), Wish(hub, device)]
     async_add_entities(entities)

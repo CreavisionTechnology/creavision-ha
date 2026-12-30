@@ -24,6 +24,7 @@ from .const import (
     UPS_LEVEL,
     VERSION,
 )
+from .hub import Hub
 
 URL = "/creavision/solar.js"
 
@@ -59,6 +60,17 @@ def ws_solar(hass: HomeAssistant, connection: websocket_api.ActiveConnection, ms
             "devices": [
                 {"key": d[KEY], "name": d[NAME], "entity": d[ENTITY], "power": d[POWER_W]} for d in hub.devices
             ],
+            "plan": _plan(hub),
+            "account": {"connected": hub.link.connected, "no_plan": hub.link.no_plan},
             "settings": {k: hub.options.get(k) for k in (BATTERY_KWH, UPS_LEVEL, CAUTIOUS_LEVEL, PANELS_KW)},
         },
     )
+
+
+def _plan(hub: Hub) -> dict[str, Any] | None:
+    """The plan for the dashboard. As in the rules, heaters never take the battery under the UPS level."""
+    plan = hub.link.plan
+    if plan is None:
+        return None
+    ups = hub.options[UPS_LEVEL]
+    return {"from": plan.start.isoformat(), "keep": [max(k, ups) for k in plan.keep], "sun": plan.sun}
