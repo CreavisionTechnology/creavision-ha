@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Creavision for Home Assistant</title>
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="38%" r="70%"><stop offset="0" stop-color="#2a4d40"/><stop offset="1" stop-color="#1b322a"/></radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- the sun behind the cloud -->
+  <g stroke="#f6b73c" stroke-width="20" stroke-linecap="round">
+    <circle cx="338" cy="164" r="62" fill="#f6b73c" stroke="none"/>
+    <path d="M338 72V52M403 99l14-14M430 164h20M273 99l-14-14"/>
+  </g>
+  <!-- the cloud, with a gap around it -->
+  <g id="cloud" fill="#fafbfa" stroke="#21392f" stroke-width="28" paint-order="stroke">
+    <path d="M150 340a76 76 0 0 1-9-151.500A112 112 0 0 1 349 201.500A70 70 0 0 1 354 340Z"/>
+  </g>
+  <!-- what it is connected to -->
+  <g fill="none" stroke-width="22" stroke-linecap="round">
+    <path d="M164 262V340M244 206V340M324 262V340" stroke="#1b322a" stroke-linecap="butt"/>
+    <path d="M164 340V404M244 340V436M324 340V404" stroke="#9ed8a1" stroke-linecap="butt"/>
+  </g>
+  <g fill="#1b322a"><circle cx="164" cy="256" r="22"/><circle cx="244" cy="200" r="22"/><circle cx="324" cy="256" r="22"/></g>
+  <g fill="#9ed8a1"><circle cx="164" cy="404" r="34"/><circle cx="244" cy="438" r="34"/><circle cx="324" cy="404" r="34"/></g>
+</svg>

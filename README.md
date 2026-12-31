@@ -1,3 +1,5 @@
+<img src="https://raw.githubusercontent.com/CreavisionTechnology/creavision-ha/main/custom_components/creavision/brand/icon.png" alt="" width="96" align="right">
+
 # Creavision for Home Assistant
 
 A solar dashboard for a home with panels and a battery, by [Creavision Technology](https://creavisiontechnology.com).
@@ -6,13 +8,35 @@ It also shows what your heaters could do with spare sun.
 **This version only watches.** It switches nothing. It needs no account, and nothing leaves your home unless you
 connect one.
 
+![The Now view: the sun gives 3.57 kW, which runs the house and charges the battery](pictures/now.png)
+
+*All pictures are from a made-up house.*
+
+## What you see
+
 - **Now:** sun, grid, battery, house and up to four devices, with the power moving between them.
 - **Today:** sun, house and battery over the day, when each device ran and when it would have run on spare sun. With an
   account, also the sun expected and the level to keep for the hours to come.
 - **Energy:** where your energy came from and where it went, today, this week, this month and this year.
 
-It reads entities you already have, whichever integration brings them. It works with Home Assistant 2026.5 and later,
-in English and Romanian.
+| Today | Energy |
+|---|---|
+| ![The Today view: sun, house and battery over the day, and when each device ran](pictures/today.png) | ![The Energy view: where the energy came from and where it went this year](pictures/energy.png) |
+
+It is made for the phone too, in light and dark:
+
+| Now | Today |
+|---|---|
+| ![The Now view on a phone, dark](pictures/phone-now.png) | ![The Today view on a phone, dark](pictures/phone-today.png) |
+
+## What you need
+
+- Home Assistant 2026.5 or later. The dashboard is in English and Romanian.
+- Solar panels and a battery.
+- Entities that show the battery percent, the solar power, the house power and the battery's power or current. It does
+  not matter which integration brings them. Nothing is read from the inverter directly.
+
+There is nothing to buy, and no Creavision device is needed.
 
 ## Install
 
@@ -20,6 +44,11 @@ in English and Romanian.
    as an *Integration*.
 2. Install **Creavision** and restart Home Assistant.
 3. Under *Settings, Devices & services*, add **Creavision** and answer the questions.
+   It then has its own page there:
+
+   ![The page of the integration in Home Assistant](pictures/integration.png)
+
+   Home Assistant writes "Requires Internet" there because of the optional account. The dashboard works without it.
 4. Under *Settings, Dashboards*, choose *Add dashboard* and then **Creavision Solar**.
 
 You can also copy `custom_components/creavision` into the `custom_components` folder of your configuration.
@@ -37,7 +66,11 @@ You can also copy `custom_components/creavision` into the `custom_components` fo
 It then says in words what it reads, such as "The battery is charging with 500 W". If that is the wrong way round, one
 switch turns it. Everything can be changed later with *Configure*.
 
+![The set-up says in words what it reads now](pictures/check.png)
+
 ## When a device would run
+
+For each device the dashboard says what it would do now, and why. It would start when all of these hold:
 
 - the battery is above the level to keep (the cautious level, unless a plan says otherwise) by at least 15 minutes of the device's energy;
 - the sun charging the battery covers 90 % of the device's power;
@@ -50,9 +83,20 @@ tried". What the devices would have used is taken off the battery in this reckon
 The energy numbers begin when you set it up. They are counted from the power readings, so they differ a little from a
 meter.
 
+## Entities
+
+You can use these in your own dashboards and automations.
+
+| | |
+|---|---|
+| Now | Sun, House, Battery, Battery power, Grid, Level to keep, Energy to spare |
+| Energy counters | Sun, house, bought, sent to the grid, into and from the battery, sun and grid straight to the house, devices run by the sun |
+| For each device | Its power, its energy, and what it would do: stay off, run or be tried |
+| For the integration itself | Reading missing, Last call to the account, Update now |
+
 ## With a Creavision account
 
-This is optional, and the server for it is not open yet: until it is, choose *Continue without an account*.
+This is optional, and the server for it is not open yet: until it is, choose *Go on without one*.
 
 An account brings a plan for the coming days: how full to keep the battery, hour by hour, made from the weather forecast
 and from what your own roof produces. The plan takes the place of the cautious level. Devices still never take the
@@ -75,6 +119,22 @@ Home Assistant.
 
 Without an answer from the server, the house goes on with the last plan, and after that with the cautious level. What
 could not be sent is kept for 7 days. *Update now* on the device page calls at once.
+
+## Good to know
+
+- **A number is missing.** The dashboard names the reading that has no value. Look at that entity in the integration it
+  comes from.
+- **The battery charges when it should be in use, or the other way round.** Under *Configure, Readings*, go on to the
+  next step and turn the switch.
+- **Today or Energy is empty.** The first numbers come within a few minutes. There are none from before the set-up.
+- **It is not a safety device.** Your heaters keep their own thermostat and safety valve.
+
+**To remove it,** delete *Creavision* under *Settings, Devices & services*, then remove it in the Marketplace and
+restart. Delete the dashboard under *Settings, Dashboards*.
+
+**Found a fault?** [Open an issue](https://github.com/CreavisionTechnology/creavision-ha/issues). Leave out what is
+private: keys, network addresses, and names or places from your home. For a security problem, see
+[SECURITY.md](SECURITY.md).
 
 ## The cards
 

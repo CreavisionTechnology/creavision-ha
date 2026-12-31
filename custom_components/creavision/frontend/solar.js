@@ -344,7 +344,9 @@ class CreavisionSolar extends HTMLElement {
     if (period === "today") return { total };
     const start = this._start(period);
     const before = start < day ? await this._stats(this._counts, start, "day", ["change"], day) : {};
-    for (const k of this._counts) total[k] += add(before[k] || []);
+    // Home Assistant also returns the day that begins at the end, which would count today twice
+    for (const k of this._counts) before[k] = (before[k] || []).filter((r) => r.start < day.getTime());
+    for (const k of this._counts) total[k] += add(before[k]);
     const slots = [];
     const slot = (d) => (period === "year" ? d.getMonth() : Math.round((new Date(d).setHours(0, 0, 0, 0) - start) / (24 * HOUR)));
     const count = period === "year" ? 12 : period === "week" ? 7 : new Date(day.getFullYear(), day.getMonth() + 1, 0).getDate();
