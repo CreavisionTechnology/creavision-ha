@@ -393,9 +393,13 @@ class Control:
                     self._keep()
                 else:
                     jobs.append((device, want))
-            elif want and device.reached and not device.climate and now - device.pressed >= PRESS_S:
-                if timer_button(self.hass, device.entity):
-                    jobs.append((device, want))
+            elif (
+                want
+                and not device.climate
+                and now - device.pressed >= PRESS_S
+                and timer_button(self.hass, device.entity)
+            ):
+                jobs.append((device, want))
         if jobs or any(look(self.hass, d.entity) for d in self.leaving):
             jobs.sort(key=lambda job: job[1])  # off comes first
             self.hass.async_create_task(self._do(now, jobs), "creavision control")
