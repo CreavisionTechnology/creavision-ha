@@ -3,10 +3,10 @@
 # Creavision for Home Assistant
 
 A solar dashboard for a home with panels and a battery, by [Creavision Technology](https://creavisiontechnology.com).
-It also shows what your heaters could do with spare sun.
+It also shows what your heaters could do with spare sun, and can switch them for you.
 
-**This version only watches.** It switches nothing. It needs no account, and nothing leaves your home unless you
-connect one.
+**At first it only watches.** It switches nothing until you let it, device by device, and that needs the solar plan of a
+Creavision account. The dashboard needs no account, and nothing leaves your home unless you connect one.
 
 ![The Now view: the sun gives 3.57 kW, which runs the house and charges the battery](pictures/now.png)
 
@@ -17,7 +17,8 @@ connect one.
 - **Now:** sun, grid, battery, house and up to four devices, with the power moving between them.
 - **Today:** sun, house and battery over the day, when each device ran and when it would have run on spare sun. With an
   account, also the sun expected and the level to keep for the hours to come.
-- **Energy:** where your energy came from and where it went, today, this week, this month and this year.
+- **Energy:** where your energy came from and where it went today. The last 7 days, this month and this year come with
+  the solar plan.
 
 | Today | Energy |
 |---|---|
@@ -36,7 +37,7 @@ It is made for the phone too, in light and dark:
 - Entities that show the battery percent, the solar power, the house power and the battery's power or current. It does
   not matter which integration brings them. Nothing is read from the inverter directly.
 
-There is nothing to buy, and no Creavision device is needed.
+No Creavision device is needed. Watching is free; control and the older history come with the solar plan.
 
 ## Install
 
@@ -62,26 +63,50 @@ You can also copy `custom_components/creavision` into the `custom_components` fo
 | Grid power | optional; without it, it is worked out from the others |
 | Battery size, UPS level, cautious level, inverter power, size of the panels | needed |
 | Up to four plugs or climate devices, the most important first | optional |
+| For a plug without an off timer: a tick that you know what happens at a crash | needed before it is controlled |
+| The switch of another automation that controls the same device | optional; while it is on, the device is left alone |
 
 It then says in words what it reads, such as "The battery is charging with 500 W". If that is the wrong way round, one
 switch turns it. Everything can be changed later with *Configure*.
 
 ![The set-up says in words what it reads now](pictures/check.png)
 
-## When a device would run
+## When a device runs
 
-For each device the dashboard says what it would do now, and why. It would start when all of these hold:
+For each device the dashboard says what it does or would do now, and why. It starts when all of these hold:
 
 - the battery is above the level to keep (the cautious level, unless a plan says otherwise) by at least 15 minutes of the device's energy;
 - the sun charging the battery covers 90 % of the device's power;
 - the house buys less than 100 W, and everything together stays under 80 % of the inverter's power;
 - it is within the hours you allow.
 
-It would stop at the level to keep, or after a minute of buying. A full battery can hide sun, so then a device "would be
-tried". What the devices would have used is taken off the battery in this reckoning, until midnight.
+It stops at the level to keep, or after a minute of buying, and always at the UPS level. A full battery can hide sun, so
+then a device is tried for 2 minutes, a climate device for 10. What a device that is only watched would have used is
+taken off the battery in its reckoning, until midnight.
 
 The energy numbers begin when you set it up. They are counted from the power readings, so they differ a little from a
 meter.
+
+## Letting it control
+
+With the solar plan, each device has a switch *may be controlled* on the page of the integration. It is off at first.
+
+- **A plug** is on only while there is sun to spare. Otherwise it is off.
+- **A climate device** gets the target you chose while there is sun to spare, and then its old target and mode back.
+  Your own target always holds.
+- **You come first.** What you change by hand is left alone until the next day, or until you press *Follow the sun*. A
+  change by another automation of yours counts as by hand.
+- **Run 1 hour** and **Stop until tomorrow** are on the dashboard. They work without internet. Nothing runs under the
+  UPS level.
+- **Turning the switch off** gives the device back as it was before.
+
+**When Home Assistant stops properly,** it first switches off what it switched on and sets climate devices back.
+**When it crashes or loses power,** a plug stays as it is until Home Assistant is back, and the heater runs on its own
+thermostat. Then everything is put right. A plug that goes off by itself is safer: if it has a button named
+*On for 5 minutes*, that button is used and pressed again every 2 minutes.
+
+**When the plan ends,** it goes back to watching. Home Assistant tells you 7 days before. A boiler on a plug that was
+controlled then **stays off until you switch it on**. Nothing is deleted, and Home Assistant goes on storing the history.
 
 ## Entities
 
@@ -91,7 +116,7 @@ You can use these in your own dashboards and automations.
 |---|---|
 | Now | Sun, House, Battery, Battery power, Grid, Level to keep, Energy to spare |
 | Energy counters | Sun, house, bought, sent to the grid, into and from the battery, sun and grid straight to the house, devices run by the sun |
-| For each device | Its power, its energy, and what it would do: stay off, run or be tried |
+| For each device | Its power, its energy, the decision (off, on, would run, would be tried), *may be controlled*, and the buttons to run, stop and follow the sun |
 | For the integration itself | Reading missing, Last call to the account, Update now |
 
 ## With a Creavision account
@@ -127,7 +152,8 @@ could not be sent is kept for 7 days. *Update now* on the device page calls at o
 - **The battery charges when it should be in use, or the other way round.** Under *Configure, Readings*, go on to the
   next step and turn the switch.
 - **Today or Energy is empty.** The first numbers come within a few minutes. There are none from before the set-up.
-- **It is not a safety device.** Your heaters keep their own thermostat and safety valve.
+- **It is not a safety device.** A heater must have a thermostat and a safety valve of its own, and the plug must be made for
+  its power.
 
 **To remove it,** delete *Creavision* under *Settings, Devices & services*, then remove it in the Marketplace and
 restart. Delete the dashboard under *Settings, Dashboards*.

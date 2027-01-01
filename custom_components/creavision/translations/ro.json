@@ -41,12 +41,12 @@
         },
         "data_description": {
           "ups_level": "Ce păstrezi mereu pentru o pană de curent.",
-          "cautious_level": "Încălzirea ar porni doar cât bateria este peste acest nivel."
+          "cautious_level": "Când nu e un plan de la cont, încălzirea merge doar cât bateria e peste acest nivel."
         }
       },
       "devices": {
         "title": "Ce poate folosi soarele în plus",
-        "description": "Până la patru prize sau aparate de climatizare, cel mai important primul. Această versiune doar privește: arată ce ar face și nu comută nimic. Poți lăsa gol.",
+        "description": "Până la patru prize sau aparate de climă, cel mai important primul. La început sunt doar privite. Cu planul solar al unui cont Creavision, fiecare primește pe pagina acestei integrări un comutator „poate fi comandat”, oprit la început. Poți lăsa gol.",
         "data": {
           "devices": "Dispozitive"
         }
@@ -60,11 +60,15 @@
           "hours_from": "Permis de la",
           "hours_to": "Permis până la",
           "climate_mode": "Folosește soarele în plus pentru",
-          "target": "Temperatura dorită cât este soare în plus"
+          "target": "Temperatura dorită cât este soare în plus",
+          "stays_on_understood": "Știu că această priză rămâne pornită dacă Home Assistant se oprește brusc",
+          "other_control": "Doar cât acesta e oprit"
         },
         "data_description": {
           "power_entity": "Opțional. Fără el, se socotește puterea obișnuită cât dispozitivul este pornit.",
-          "hours_from": "Lasă ambele ore goale pentru fără limită."
+          "hours_from": "Lasă ambele ore goale pentru fără limită.",
+          "stays_on_understood": "Necesar înainte ca priza să poată fi comandată. Dacă Home Assistant se blochează sau rămâne fără curent cât priza e pornită, ea rămâne pornită până revine Home Assistant. Aparatul merge atunci pe termostatul lui. Acesta nu este un dispozitiv de siguranță: aparatul trebuie să aibă termostatul și supapa lui de siguranță.",
+          "other_control": "Opțional. Dacă și altă automatizare comandă acest dispozitiv, alege comutatorul ei. Cât e pornit, Creavision nu se atinge de dispozitiv."
         }
       },
       "connect": {
@@ -163,12 +167,12 @@
         },
         "data_description": {
           "ups_level": "Ce păstrezi mereu pentru o pană de curent.",
-          "cautious_level": "Încălzirea ar porni doar cât bateria este peste acest nivel."
+          "cautious_level": "Când nu e un plan de la cont, încălzirea merge doar cât bateria e peste acest nivel."
         }
       },
       "devices": {
         "title": "Ce poate folosi soarele în plus",
-        "description": "Până la patru prize sau aparate de climatizare, cel mai important primul. Această versiune doar privește: arată ce ar face și nu comută nimic. Poți lăsa gol.",
+        "description": "Până la patru prize sau aparate de climă, cel mai important primul. La început sunt doar privite. Cu planul solar al unui cont Creavision, fiecare primește pe pagina acestei integrări un comutator „poate fi comandat”, oprit la început. Poți lăsa gol.",
         "data": {
           "devices": "Dispozitive"
         }
@@ -182,11 +186,15 @@
           "hours_from": "Permis de la",
           "hours_to": "Permis până la",
           "climate_mode": "Folosește soarele în plus pentru",
-          "target": "Temperatura dorită cât este soare în plus"
+          "target": "Temperatura dorită cât este soare în plus",
+          "stays_on_understood": "Știu că această priză rămâne pornită dacă Home Assistant se oprește brusc",
+          "other_control": "Doar cât acesta e oprit"
         },
         "data_description": {
           "power_entity": "Opțional. Fără el, se socotește puterea obișnuită cât dispozitivul este pornit.",
-          "hours_from": "Lasă ambele ore goale pentru fără limită."
+          "hours_from": "Lasă ambele ore goale pentru fără limită.",
+          "stays_on_understood": "Necesar înainte ca priza să poată fi comandată. Dacă Home Assistant se blochează sau rămâne fără curent cât priza e pornită, ea rămâne pornită până revine Home Assistant. Aparatul merge atunci pe termostatul lui. Acesta nu este un dispozitiv de siguranță: aparatul trebuie să aibă termostatul și supapa lui de siguranță.",
+          "other_control": "Opțional. Dacă și altă automatizare comandă acest dispozitiv, alege comutatorul ei. Cât e pornit, Creavision nu se atinge de dispozitiv."
         }
       },
       "connect": {
@@ -300,11 +308,12 @@
         "name": "Putere {device}"
       },
       "device_wish": {
-        "name": "{device} ar",
+        "name": "{device} decizie",
         "state": {
-          "off": "sta oprit",
-          "would_run": "merge",
-          "would_try": "fi încercat"
+          "off": "oprit",
+          "would_run": "ar merge",
+          "would_try": "ar fi încercat",
+          "runs": "pornit"
         }
       },
       "last_call": {
@@ -314,6 +323,20 @@
     "button": {
       "update_now": {
         "name": "Actualizează acum"
+      },
+      "device_run": {
+        "name": "{device}: pornit o oră"
+      },
+      "device_stop": {
+        "name": "{device}: oprit până mâine"
+      },
+      "device_resume": {
+        "name": "{device}: urmează soarele"
+      }
+    },
+    "switch": {
+      "device_may": {
+        "name": "{device} poate fi comandat"
       }
     }
   },
@@ -326,6 +349,18 @@
     },
     "no_answer": {
       "message": "Serverul nu a răspuns. Se încearcă din nou automat."
+    },
+    "no_control": {
+      "message": "Ca să comande dispozitive, e nevoie de un cont Creavision conectat, cu planul solar. Fără el sunt doar privite."
+    },
+    "stays_on": {
+      "message": "{device} nu are temporizator de oprire, deci rămâne pornit dacă Home Assistant se oprește brusc. Citește și bifează întâi acest lucru la Configurare, Dispozitive."
+    },
+    "other_controls": {
+      "message": "Altă automatizare comandă acum {device}. Oprește-o întâi pe aceea."
+    },
+    "not_allowed": {
+      "message": "Permite întâi ca {device} să fie comandat."
     }
   },
   "issues": {
@@ -340,6 +375,14 @@
     "clock": {
       "title": "Ceasul din Home Assistant este greșit",
       "description": "Diferă cu peste 10 minute de cel al serverului, deci planul este urmat la ore greșite. Verifică data și ora sistemului."
+    },
+    "plan_ends": {
+      "title": "Planul tău solar se termină pe {date}",
+      "description": "După acea zi prizele și aparatele de climă nu mai sunt comandate, iar vederea Energie arată doar ziua de azi. Ce a fost pornit pentru soarele în plus se oprește. **Un boiler pe o priză comandată rămâne atunci oprit până îl pornește cineva.** Poți prelungi planul pe pagina casei tale din aplicația Creavision. Dacă tocmai l-ai prelungit, mesajul dispare la următorul apel."
+    },
+    "plan_ended": {
+      "title": "Planul tău solar s-a terminat",
+      "description": "Prizele și aparatele de climă sunt acum doar privite, iar vederea Energie arată doar ziua de azi. **Un boiler pe o priză care a fost comandată rămâne oprit până îl pornești.** Nu s-a șters nimic. Planul poate fi luat din nou pe pagina casei tale din aplicația Creavision."
     }
   }
 }

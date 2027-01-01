@@ -61,7 +61,12 @@ def ws_solar(hass: HomeAssistant, connection: websocket_api.ActiveConnection, ms
                 {"key": d[KEY], "name": d[NAME], "entity": d[ENTITY], "power": d[POWER_W]} for d in hub.devices
             ],
             "plan": _plan(hub),
-            "account": {"connected": hub.link.connected, "no_plan": hub.link.no_plan},
+            "account": {
+                "connected": hub.link.connected,
+                "no_plan": hub.link.no_plan,
+                "paid": hub.link.may_control,
+                "ended": hub.link.paid_until is not None and not hub.link.may_control,
+            },
             "settings": {k: hub.options.get(k) for k in (BATTERY_KWH, UPS_LEVEL, CAUTIOUS_LEVEL, PANELS_KW)},
         },
     )

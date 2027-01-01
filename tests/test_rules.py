@@ -1,6 +1,8 @@
 """The rules, on a made-up house with a 10 kWh battery, UPS at 30 % and 80 % to keep."""
 
 from datetime import time
+import math
+from random import Random
 
 import pytest
 
@@ -154,3 +156,85 @@ def test_the_grid_is_worked_out_and_noise_is_not_bought():
     assert grid_from_rest(0, 500, -480) == 0
     assert grid_from_rest(0, 500, 300) == 800
     assert grid_from_rest(3000, 500, 2000) == 0
+
+
+def test_a_watched_heater_never_holds_back_a_controlled_one():
+    w = watcher(Heater("room", 2000), Heater("boiler", 2000))
+    w.controlled = {"boiler"}
+    run(w, now(), 10)
+    assert (w.decisions["room"].state, w.decisions["boiler"].state) == ("would_run", "runs")
+    w.debt = 30  # what the room would have taken is not missing from the battery
+    run(w, now(level=85, battery=1000, house=2400), 300, 10, drawn={"boiler": 2000})
+    assert w.decisions["boiler"].state == "runs"
+
+
+def test_letting_it_control_starts_anew():
+    w = watcher(Heater("boiler", 2000))
+    run(w, now(), 10)
+    assert w.running("boiler")
+    w.controlled = {"boiler"}
+    run(w, now(level=40, sun=0, battery=-400), 10, 10)
+    assert not w.running("boiler")
+
+
+def test_hidden_sun_gets_two_minutes_to_show_itself():
+    def tried(after):
+        w = watcher(Heater("boiler", 2000))
+        w.controlled = {"boiler"}
+        run(w, now(level=97, sun=400, battery=0), 10)
+        assert (w.decisions["boiler"].state, w.decisions["boiler"].reason) == ("runs", "full")
+        run(w, now(level=97, sun=400, house=2400, battery=-2000), 100, 10, drawn={"boiler": 2000})
+        assert w.running("boiler")
+        run(w, after, 60, 120, drawn={"boiler": 2000})
+        return w.running("boiler")
+
+    assert tried(now(level=97, sun=2400, house=2400, battery=0))
+    assert not tried(now(level=97, sun=400, house=2400, battery=-2000))
+
+
+def test_a_hot_boiler_leaves_its_sun_to_the_next():
+    w = watcher(Heater("boiler", 2000), Heater("room", 900))
+    w.controlled = {"boiler", "room"}
+    run(w, now(battery=2200), 0)
+    run(w, now(house=2400, battery=200), 200, 10, drawn={"boiler": 2000})
+    assert not w.running("room")
+    run(w, now(battery=2200), 200, 220, drawn={"boiler": 0})
+    assert w.running("boiler")
+    assert w.running("room")
+
+
+def test_what_the_person_wants_waits_for_neither_sun_nor_hours():
+    w = watcher(Heater("boiler", 2000, hours=(time(1), time(2))))
+    w.controlled = w.forced = {"boiler"}
+    run(w, now(level=50, sun=0, battery=-400), 300)
+    assert w.decisions["boiler"].reason == "now"
+    run(w, now(level=30, sun=0, house=2400, battery=-2400), 10, 300)
+    assert (w.running("boiler"), w.decisions["boiler"].reason) == (False, "ups")
+
+
+@pytest.mark.parametrize("seed", range(6))
+def test_whole_days_never_take_the_battery_under_the_ups_level(seed):
+    """Two heaters that are really switched, in a house whose clouds and kettle come by chance."""
+    chance = Random(seed)
+    w = watcher(Heater("boiler", 2000), Heater("room", 900, climate=True))
+    w.controlled = {"boiler", "room"}
+    level, changes, before, cloud, kettle = chance.uniform(31, 90), 0, set(), 1.0, 0
+    for s in range(0, 2 * 86400, 10):
+        hour = s / 3600 % 24
+        if s % 600 == 0:
+            cloud, kettle = chance.uniform(0.05, 1), chance.choice((0, 0, 0, 2000))
+            w.planned = chance.choice((None, 20, 45, 60))
+        on = {k for k in w.controlled if w.running(k)}
+        changes += len(on ^ before)
+        assert not on or level > 30 - 0.1
+        before = on
+        drawn = {"boiler": 2000 * ("boiler" in on), "room": 900 * ("room" in on)}
+        house = 300 + kettle + sum(drawn.values())
+        sun = max(0, 5000 * math.sin((hour - 6) / 12 * math.pi)) * cloud if 6 < hour < 18 else 0
+        battery = sun - house
+        if level >= 100 and battery > 0:  # full: the inverter takes only what is used
+            sun, battery = house, 0
+        level = min(100, max(0, level) + battery * 10 / 3.6e6 / 10 * 100)
+        r = Readings(solar=sun, house=house, battery=battery, grid=0.0, level=round(level, 1))
+        w.step(s, time(int(hour), int(hour % 1 * 60)), s // 86400, r, drawn)
+    assert 2 <= changes < 150

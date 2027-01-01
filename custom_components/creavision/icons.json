@@ -32,6 +32,20 @@
     "button": {
       "update_now": {
         "default": "mdi:cloud-refresh-outline"
+      },
+      "device_run": {
+        "default": "mdi:play-circle-outline"
+      },
+      "device_stop": {
+        "default": "mdi:stop-circle-outline"
+      },
+      "device_resume": {
+        "default": "mdi:weather-sunny"
+      }
+    },
+    "switch": {
+      "device_may": {
+        "default": "mdi:robot-outline"
       }
     }
   }

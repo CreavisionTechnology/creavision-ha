@@ -1,4 +1,4 @@
-"""Reads the chosen entities, goes through the rules every 10 seconds and counts the energy."""
+"""Reads the chosen entities, goes through the rules every 10 seconds, has them followed and counts the energy."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ from homeassistant.const import (
     UnitOfElectricPotential,
     UnitOfPower,
 )
-from homeassistant.core import CALLBACK_TYPE, HomeAssistant, State, callback
+from homeassistant.core import CALLBACK_TYPE, HassJob, HomeAssistant, State, callback
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.util import dt as dt_util
 from homeassistant.util.unit_conversion import ElectricCurrentConverter, ElectricPotentialConverter, PowerConverter
@@ -49,6 +49,7 @@ from .const import (
     STEP_SECONDS,
     UPS_LEVEL,
 )
+from .control import Control
 from .link import Link
 from .rules import Flows, Heater, House, Readings, Watcher, flows, grid_from_rest
 
@@ -160,6 +161,7 @@ class Hub:
             [Heater(d[KEY], d[POWER_W], d[ENTITY].startswith("climate."), _hours(d)) for d in self.devices],
         )
         self.link = Link(hass, entry)
+        self.control = Control(self)
         self.readings = Readings()
         self.flows = Flows()
         self.missing: set[str] = set()
@@ -171,9 +173,16 @@ class Hub:
 
     @callback
     def async_start(self) -> CALLBACK_TYPE:
-        """Take the first step and go on every 10 seconds."""
+        """Take the first step and go on every 10 seconds. At a shutdown what was switched on goes off first."""
         self.step()
-        return async_track_time_interval(self.hass, self._tick, timedelta(seconds=STEP_SECONDS))
+        ticks = async_track_time_interval(self.hass, self._tick, timedelta(seconds=STEP_SECONDS))
+        shutdown = self.hass.async_add_shutdown_job(HassJob(self.control.async_close, "creavision put back"))
+
+        def stop() -> None:
+            ticks()
+            shutdown()
+
+        return stop
 
     @callback
     def async_listen(self, update: Callable[[], None]) -> CALLBACK_TYPE:
@@ -183,6 +192,11 @@ class Hub:
 
     @callback
     def _tick(self, _now: datetime) -> None:
+        self.step_now()
+
+    @callback
+    def step_now(self) -> None:
+        """Take a step and show it."""
         self.step()
         for update in list(self._listeners):
             update()
@@ -203,7 +217,10 @@ class Hub:
         self.flows = flows(readings) if None not in (readings.solar, readings.house, readings.battery) else Flows()
         self.watcher.planned = self.link.plan.level(dt_util.utcnow()) if self.link.plan else None
         local = dt_util.now()
+        self.link.remind()
+        self.control.prepare(now)
         self.watcher.step(now, local.time(), local.date(), readings, self.drawn)
+        self.control.follow(now)
 
     def _hold(self, now: float, r: Readings, missing: set[str]) -> None:
         """Bridge short gaps with the last value."""

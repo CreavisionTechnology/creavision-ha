@@ -16,13 +16,12 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfEnergy, UnitOfPower
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import ENERGY_WRITE_SECONDS, KEY, NAME, STEP_SECONDS
-from .entity import CreavisionEntity
+from .entity import CreavisionEntity, remove_old
 from .hub import CreavisionConfigEntry, Hub
-from .rules import OFF, RUN, TRY
+from .rules import OFF, ON, RUN, TRY
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -125,13 +124,7 @@ async def async_setup_entry(
     for device in hub.devices:
         entities += [DevicePower(hub, device), EnergySensor(hub, f"device_{device[KEY]}", device), Wish(hub, device)]
     async_add_entities(entities)
-
-    # a device that is no longer picked takes its entities with it
-    known = {e.unique_id for e in entities}
-    registry = er.async_get(hass)
-    for old in er.async_entries_for_config_entry(registry, entry.entry_id):
-        if old.domain == "sensor" and old.unique_id not in known:
-            registry.async_remove(old.entity_id)
+    remove_old(hass, entry, "sensor", entities)
 
 
 class NowSensor(CreavisionEntity, SensorEntity):
@@ -216,10 +209,10 @@ class DevicePower(CreavisionEntity, SensorEntity):
 
 
 class Wish(CreavisionEntity, SensorEntity):
-    """What the integration would do with a device."""
+    """What the integration does or would do with a device."""
 
     _attr_device_class = SensorDeviceClass.ENUM
-    _attr_options = [OFF, RUN, TRY]
+    _attr_options = [OFF, RUN, TRY, ON]
     _attr_translation_key = "device_wish"
 
     def __init__(self, hub: Hub, device: dict) -> None:
@@ -230,10 +223,17 @@ class Wish(CreavisionEntity, SensorEntity):
 
     @property
     def native_value(self) -> str:
-        """Whether it would run."""
+        """Whether it runs or would run."""
         return self.hub.watcher.decisions[self.device].state
 
     @property
-    def extra_state_attributes(self) -> dict[str, str]:
-        """Why."""
-        return {"reason": self.hub.watcher.decisions[self.device].reason}
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Why, and whether it is really switched."""
+        control = self.hub.control
+        device = control.devices[self.device]
+        return {
+            "reason": self.hub.watcher.decisions[self.device].reason,
+            "controlled": control.active(self.device),
+            "run_until": device.run_until,
+            "paused": device.pause is not None,
+        }

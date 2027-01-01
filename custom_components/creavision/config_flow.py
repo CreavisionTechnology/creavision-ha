@@ -50,14 +50,17 @@ from .const import (
     KEY,
     MAX_DEVICES,
     NAME,
+    OTHER,
     PANELS_KW,
     POWER_ENTITY,
     POWER_W,
     SERVER,
     SOLAR_POWER,
+    STAYS_ON,
     TARGET,
     UPS_LEVEL,
 )
+from .control import timer_button
 from .hub import read
 from .link import async_end
 from .rules import ABOVE_UPS
@@ -231,6 +234,11 @@ class Steps:
                 sel.SelectSelectorConfig(options=["heat", "cool"], translation_key="climate_mode")
             )
             fields[vol.Required(TARGET)] = _number(5, 35, 0.5, UnitOfTemperature.CELSIUS)
+        elif not timer_button(self.hass, entity):
+            fields[vol.Optional(STAYS_ON, default=False)] = sel.BooleanSelector()
+        fields[vol.Optional(OTHER)] = sel.EntitySelector(
+            sel.EntitySelectorConfig(domain=["input_boolean", "switch", "automation"])
+        )
         return self.async_show_form(
             step_id="device",
             data_schema=self.add_suggested_values_to_schema(vol.Schema(fields), user_input or old),

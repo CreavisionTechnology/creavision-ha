@@ -37,13 +37,28 @@ const TEXT = {
     r_inverter: "Would stay off: too much for the inverter", r_wait: "Would wait a little before starting",
     r_level: "Would stay off: the battery percent is not known", r_keep: "Would stay off: keeping the battery",
     r_next: "Would stay off: next in line", r_sun: "Would stay off: not enough sun",
-    watching: "This version only watches. It switches nothing and sends nothing.",
-    watching_acc: "This version only watches. It switches nothing.", account: "Your account last answered at {t}.",
+    c_spare: "On: {kwh} to spare", c_full: "On: the battery is full, trying for more sun", c_now: "On until {t}, because you asked",
+    c_starting: "Starting", c_missing: "Off: a reading is missing", c_hours: "Off: outside its hours",
+    c_ups: "Off: the battery is near the UPS level", c_buying: "Off: the house is buying", c_inverter: "Off: too much for the inverter",
+    c_wait: "Waits a little before starting", c_level: "Off: the battery percent is not known", c_keep: "Off: keeping the battery",
+    c_next: "Off: next in line", c_sun: "Off: not enough sun", c_stopped: "Stopped until tomorrow",
+    c_hand: "Changed by hand, so left alone until tomorrow", c_silent: "The device does not answer",
+    run: "Run 1 hour", stop: "Stop until tomorrow", resume: "Follow the sun", let: "Let it control", only_watched: "Only watched.",
+    other_now: "Another automation controls it now.",
+    watching: "It only watches. It switches nothing and sends nothing.",
+    watching_acc: "It only watches. Controlling plugs and climate devices comes with the solar plan.",
+    controls: "It switches only the devices that you let it control.",
+    lock_t: "7 days, month and year come with the solar plan",
+    lock_1: "You would see here where the energy of each day or month came from, where it went, and how much of it was sun.",
+    lock_2: "Nothing is lost: Home Assistant goes on storing these numbers, and shows them in its own pages too. They are here as soon as the plan starts.",
+    lock_acc: "The plan belongs to a Creavision account. Connect one under Settings, Devices & services, Creavision, Configure.",
+    lock_no: "Start the plan, or a free trial of 30 days, on the page of your home in the Creavision app.",
+    account: "Your account last answered at {t}.",
     account_none: "Your account has not answered yet.", expected: "Expected sun",
     missing: "No value now: {names}. Nothing would run until it is back.",
     battery_level: "battery percent", solar_power: "sun", house_power: "house", battery_power: "battery power", grid_power: "grid",
     made: "Made", used: "Used", bought: "Bought", heat: "Devices from sun", sun_house: "Sun and house",
-    house_dev: "House and devices", level_keep: "Level to keep", may_run: "Devices would run only while the battery is above the level to keep.",
+    house_dev: "House and devices", level_keep: "Level to keep", may_run: "Devices run only while the battery is above the level to keep.",
     when: "When devices ran", ran: "Ran", would: "Would have run", not_yet: "not yet", min: "min", h: "h",
     flow: "Energy flow", until: "until {t}", last7: "last 7 days", so_far: "{p} so far", to_battery: "To battery", to_grid: "To grid",
     from_sun: "From the sun, {p}", of_used: "of all you used. Your devices took {kwh} of it straight from the sun.",
@@ -51,7 +66,7 @@ const TEXT = {
     no_data: "Nothing measured yet. The first numbers come within a few minutes.",
     not_set: "Creavision is not set up yet. Add it under Settings, Devices & services.", loading: "Loading",
     failed: "The history could not be read. It is tried again in a minute.", views: "Views", period: "Period",
-    desc: "Your sun, battery and house, and what your heaters could do with spare sun.",
+    desc: "Your sun, battery and house, and spare sun for your heaters.",
   },
   ro: {
     now: "Acum", today: "Azi", energy: "Energie", week: "Săptămână", month: "Lună", year: "An",
@@ -65,13 +80,28 @@ const TEXT = {
     r_inverter: "Ar sta oprit: prea mult pentru invertor", r_wait: "Ar aștepta puțin înainte să pornească",
     r_level: "Ar sta oprit: procentul bateriei nu se știe", r_keep: "Ar sta oprit: se păstrează bateria",
     r_next: "Ar sta oprit: urmează la rând", r_sun: "Ar sta oprit: nu e destul soare",
-    watching: "Această versiune doar privește. Nu comută nimic și nu trimite nimic.",
-    watching_acc: "Această versiune doar privește. Nu comută nimic.", account: "Contul tău a răspuns ultima dată la {t}.",
+    c_spare: "Pornit: {kwh} în plus", c_full: "Pornit: bateria e plină, se încearcă mai mult soare", c_now: "Pornit până la {t}, la cererea ta",
+    c_starting: "Pornește", c_missing: "Oprit: lipsește o citire", c_hours: "Oprit: în afara orelor permise",
+    c_ups: "Oprit: bateria e aproape de nivelul UPS", c_buying: "Oprit: casa cumpără curent", c_inverter: "Oprit: prea mult pentru invertor",
+    c_wait: "Așteaptă puțin înainte să pornească", c_level: "Oprit: procentul bateriei nu se știe", c_keep: "Oprit: se păstrează bateria",
+    c_next: "Oprit: urmează la rând", c_sun: "Oprit: nu e destul soare", c_stopped: "Oprit până mâine",
+    c_hand: "Schimbat de mână, deci lăsat în pace până mâine", c_silent: "Dispozitivul nu răspunde",
+    run: "Pornește 1 oră", stop: "Oprește până mâine", resume: "Urmează soarele", let: "Permite comanda", only_watched: "Doar privit.",
+    other_now: "Îl comandă acum altă automatizare.",
+    watching: "Doar privește. Nu comută nimic și nu trimite nimic.",
+    watching_acc: "Doar privește. Comanda prizelor și a aparatelor de climă vine cu planul solar.",
+    controls: "Comută doar dispozitivele pe care îi permiți să le comande.",
+    lock_t: "7 zile, luna și anul vin cu planul solar",
+    lock_1: "Ai vedea aici de unde a venit energia din fiecare zi sau lună, unde s-a dus și cât din ea a fost soare.",
+    lock_2: "Nu se pierde nimic: Home Assistant păstrează mai departe aceste numere și le arată și în paginile lui. Apar aici imediat ce începe planul.",
+    lock_acc: "Planul ține de un cont Creavision. Conectează unul din Setări, Dispozitive și servicii, Creavision, Configurare.",
+    lock_no: "Pornește planul, sau o probă gratuită de 30 de zile, pe pagina casei tale din aplicația Creavision.",
+    account: "Contul tău a răspuns ultima dată la {t}.",
     account_none: "Contul tău nu a răspuns încă.", expected: "Soare așteptat",
     missing: "Fără valoare acum: {names}. Nimic nu ar porni până revine.",
     battery_level: "procentul bateriei", solar_power: "soare", house_power: "casă", battery_power: "puterea bateriei", grid_power: "rețea",
     made: "Produs", used: "Consumat", bought: "Cumpărat", heat: "Dispozitive din soare", sun_house: "Soare și casă",
-    house_dev: "Casă și dispozitive", level_keep: "Nivel de păstrat", may_run: "Dispozitivele ar merge doar cât bateria e peste nivelul de păstrat.",
+    house_dev: "Casă și dispozitive", level_keep: "Nivel de păstrat", may_run: "Dispozitivele merg doar cât bateria e peste nivelul de păstrat.",
     when: "Când au mers dispozitivele", ran: "A mers", would: "Ar fi mers", not_yet: "încă nu", min: "min", h: "h",
     flow: "Fluxul energiei", until: "până la {t}", last7: "ultimele 7 zile", so_far: "{p} până acum", to_battery: "În baterie", to_grid: "În rețea",
     from_sun: "De la soare, {p}", of_used: "din tot ce ai consumat. Dispozitivele tale au luat {kwh} direct de la soare.",
@@ -79,7 +109,7 @@ const TEXT = {
     no_data: "Nimic măsurat încă. Primele numere vin în câteva minute.",
     not_set: "Creavision nu este configurat încă. Adaugă-l din Setări, Dispozitive și servicii.", loading: "Se încarcă",
     failed: "Istoricul nu a putut fi citit. Se încearcă din nou într-un minut.", views: "Vederi", period: "Perioadă",
-    desc: "Soarele, bateria și casa ta, și ce ar putea face încălzirea cu soarele în plus.",
+    desc: "Soarele, bateria și casa ta, și soarele în plus pentru încălzire.",
   },
 };
 
@@ -187,8 +217,13 @@ class CreavisionSolar extends HTMLElement {
   }
 
   _click = (event) => {
-    const hit = event.composedPath().find((e) => e.dataset && (e.dataset.view || e.dataset.period || e.dataset.more));
+    const hit = event.composedPath().find((e) => e.dataset && (e.dataset.view || e.dataset.period || e.dataset.press || e.dataset.more));
     if (!hit) return;
+    if (hit.dataset.press) {
+      // Home Assistant shows the reason when it is refused
+      this._hass.callService("button", "press", { entity_id: hit.dataset.press }).catch(() => {});
+      return;
+    }
     if (hit.dataset.more) {
       this.dispatchEvent(
         new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId: hit.dataset.more } }),
@@ -283,6 +318,11 @@ class CreavisionSolar extends HTMLElement {
     return this._hass.callWS(msg).then((r) => Object.fromEntries(keys.map((k) => [k, r[this._id(k)] || []])));
   }
 
+  /* What is older than today comes with the solar plan. */
+  get _locked() {
+    return this._view === "energy" && this._period !== "today" && !this._info.account?.paid;
+  }
+
   get _counts() {
     const names = ["solar", "house", "grid_import", "grid_export", "battery_charge", "battery_discharge", "sun_to_house", "grid_to_house", "heat_from_sun"];
     return [...names, ...this._info.devices.map((d) => `device_${d.key}`)].map((n) => `${n}_energy`);
@@ -290,6 +330,7 @@ class CreavisionSolar extends HTMLElement {
 
   async _load(again = false) {
     if (!this._hass || !this._info || this._info.gone || this._view === "now") return;
+    if (this._locked) return;
     const what = this._view === "today" ? "day" : this._period;
     const have = this._data[what];
     if (have && !have.failed && !again && Date.now() - have.at < REFRESH) return;
@@ -443,7 +484,8 @@ class CreavisionSolar extends HTMLElement {
       const power = this._value(`device_${d.key}_power`) || 0;
       return {
         ...d, power, on: power > 5, icon: d.entity.startsWith("climate.") ? "climate" : "plug",
-        wish: wish?.state, reason: wish?.attributes.reason,
+        wish: wish?.state, reason: wish?.attributes.reason, controlled: !!wish?.attributes.controlled,
+        paused: !!wish?.attributes.paused, until: wish?.attributes.run_until,
         side: power > 5 ? `${this._kw(power)} kW` : temp !== undefined && temp !== null ? `${this._n(temp, 1)} °C` : this._t("off"),
       };
     });
@@ -465,13 +507,14 @@ class CreavisionSolar extends HTMLElement {
 
   _account() {
     if (!this._info.account?.connected) return this._t("watching");
+    const does = this._t(this._info.account.paid ? "controls" : "watching_acc");
     const at = new Date(this._hass.states[this._id("last_call")]?.state);
-    if (Number.isNaN(at.getTime())) return `${this._t("watching_acc")} ${this._t("account_none")}`;
+    if (Number.isNaN(at.getTime())) return `${does} ${this._t("account_none")}`;
     const near = Math.abs(Date.now() - at) < 20 * HOUR;
     const t = at.toLocaleString(this._hass.locale?.language, {
       ...(near ? {} : { day: "numeric", month: "long" }), hour: "2-digit", minute: "2-digit", hourCycle: "h23",
     });
-    return `${this._t("watching_acc")} ${this._t("account", { t })}`;
+    return `${does} ${this._t("account", { t })}`;
   }
 
   /* The coming hours of the plan, in points close enough for one line. Nothing without a plan. */
@@ -616,11 +659,39 @@ class CreavisionSolar extends HTMLElement {
     const c = this._c;
     const spare = `${this._n(this._value("spare_energy") || 0, 1)} kWh`;
     const rows = devices.map((d, i) => {
-      const yes = d.wish === "would_run" || d.wish === "would_try";
-      const text = d.wish === "would_run" ? this._t("w_run", { kwh: spare }) : d.wish === "would_try" ? this._t("w_try") : d.reason ? this._t(`r_${d.reason}`) : this._t("unknown");
-      return `<div style="display:flex;gap:12px;align-items:center;${i < devices.length - 1 ? `padding-bottom:16px;border-bottom:1px solid ${c.line}` : ""}"><span style="width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:${yes ? c.sunsoft : c.sunk};flex:none">${icon(d.icon, yes ? c.warn : c.mut, 24)}</span><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:10px;font-size:17px;font-weight:600"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(d.name)}</span><span style="white-space:nowrap;${d.on ? "" : `color:${c.mut};font-weight:500`}">${d.side}</span></div><div style="font-size:15px;line-height:1.4;color:${c.mut}">${text}</div></div></div>`;
+      const yes = ["would_run", "would_try", "runs"].includes(d.wish);
+      const line = i < devices.length - 1 ? `padding-bottom:16px;border-bottom:1px solid ${c.line}` : "";
+      return `<div style="display:flex;flex-direction:column;gap:12px;${line}"><div style="display:flex;gap:12px;align-items:center"><span style="width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:${yes ? c.sunsoft : c.sunk};flex:none">${icon(d.icon, yes ? c.warn : c.mut, 24)}</span><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:10px;font-size:17px;font-weight:600"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(d.name)}</span><span style="white-space:nowrap;${d.on ? "" : `color:${c.mut};font-weight:500`}">${d.side}</span></div><div style="font-size:15px;line-height:1.4;color:${c.mut}">${this._why(d, spare)}</div></div></div>${this._buttons(d)}</div>`;
     });
     return this._card(this._title(this._t("devices"), this._t("order")) + rows.join(""), "gap:16px");
+  }
+
+  _why(d, kwh) {
+    if (!d.controlled) {
+      if (d.wish === "would_run") return this._t("w_run", { kwh });
+      if (d.wish === "would_try") return this._t("w_try");
+      return d.reason ? this._t(`r_${d.reason}`) : this._t("unknown");
+    }
+    const until = new Date(d.until);
+    return this._t(`c_${d.reason}`, { kwh, t: this._clock(until.getHours() + until.getMinutes() / 60) });
+  }
+
+  /* Only with the solar plan. A device is let in on the page of its switch, where Home Assistant asks nothing twice. */
+  _buttons(d) {
+    if (!this._info.account?.paid) return "";
+    const c = this._c;
+    const style = `min-height:44px;padding:0 14px;border:0;border-radius:14px;font-size:15px;font-weight:600;background:${c.sunk};color:${c.ink}`;
+    const row = (inner) => `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:15px;color:${c.mut}">${inner}</div>`;
+    const may = this._id(`device_${d.key}_may`);
+    if (!d.controlled) {
+      const other = this._hass.states[may]?.attributes.why_not === "other_controls";
+      return may ? row(`<span>${this._t(other ? "other_now" : "only_watched")}</span><button type="button" data-more="${may}" style="${style}">${this._t("let")}</button>`) : "";
+    }
+    const press = (what) => {
+      const id = this._id(`device_${d.key}_${what}`);
+      return id ? `<button type="button" data-press="${id}" style="${style}">${this._t(what)}</button>` : "";
+    };
+    return row(d.paused ? press("resume") + press("run") : d.until ? press("resume") + press("stop") : press("run") + press("stop"));
   }
 
   // ---- today
@@ -756,6 +827,7 @@ class CreavisionSolar extends HTMLElement {
     const c = this._c;
     const p = this._period;
     const tabs = `<nav aria-label="${this._t("period")}" style="display:flex;gap:4px;background:${c.sunk};padding:4px;border-radius:16px;${this._phone ? "" : "width:440px"}">${PERIODS.map((n) => `<button type="button" data-period="${n}" aria-pressed="${n === p}" style="flex:1;min-height:44px;padding:0 2px;border:0;border-radius:12px;font-size:${this._phone ? 14 : 15}px;font-weight:600;background:${n === p ? c.card : "transparent"};color:${n === p ? c.ink : c.mut}">${this._t(n)}</button>`).join("")}</nav>`;
+    if (this._locked) return tabs + this._lock();
     const wait = this._wait(p);
     if (wait) return tabs + wait;
     const { total, slots, start } = this._data[p];
@@ -780,6 +852,12 @@ class CreavisionSolar extends HTMLElement {
     const left = this._inner - right - this._gap;
     const figures = this._figures([["sun", this._t("made"), total.solar_energy], ["house", this._t("used"), used], ["grid", this._t("bought"), total.grid_import_energy]], 1);
     return `${tabs}<div style="display:flex;gap:${this._gap}px;align-items:stretch"><div style="width:${left}px;flex:none">${flow(left - 36)}</div>${this._stack([big, figures], "flex:1;min-width:0")}</div>${bars(this._inner - 36, 230)}`;
+  }
+
+  _lock() {
+    const text = (key) => `<p style="margin:0;font-size:16px;line-height:1.5;color:${this._c.mut}">${this._t(key)}</p>`;
+    const how = this._info.account?.connected ? "lock_no" : "lock_acc";
+    return this._card(this._title(this._t("lock_t")) + text("lock_1") + text("lock_2") + text(how), this._phone ? "" : "max-width:720px");
   }
 
   /* Sources, then the house and what is stored or sold, then where it went. Down on a phone, to the right on a computer. */

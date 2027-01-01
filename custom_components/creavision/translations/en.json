@@ -41,12 +41,12 @@
         },
         "data_description": {
           "ups_level": "What you always keep for a power cut.",
-          "cautious_level": "Heaters would run only while the battery is above this."
+          "cautious_level": "Heaters run only while the battery is above this, when there is no plan from the account."
         }
       },
       "devices": {
         "title": "What could use spare sun",
-        "description": "Up to four plugs or climate devices, the most important first. This version only watches: it shows what it would do and switches nothing. You can leave this empty.",
+        "description": "Up to four plugs or climate devices, the most important first. At first they are only watched. With the solar plan of a Creavision account, each gets a switch \"may control\" on the page of this integration, off at first. You can leave this empty.",
         "data": {
           "devices": "Devices"
         }
@@ -60,11 +60,15 @@
           "hours_from": "Allowed from",
           "hours_to": "Allowed until",
           "climate_mode": "Use spare sun for",
-          "target": "Target while there is sun to spare"
+          "target": "Target while there is sun to spare",
+          "stays_on_understood": "I know that this plug stays on if Home Assistant stops suddenly",
+          "other_control": "Only while this is off"
         },
         "data_description": {
           "power_entity": "Optional. Without it, the usual power counts while the device is on.",
-          "hours_from": "Leave both hours empty for no limit."
+          "hours_from": "Leave both hours empty for no limit.",
+          "stays_on_understood": "Needed before the plug may be controlled. If Home Assistant crashes or loses power while the plug is on, it stays on until Home Assistant is back. The heater then runs on its own thermostat. This is not a safety device: the heater must have a thermostat and a safety valve of its own.",
+          "other_control": "Optional. If another automation also controls this device, choose its switch. While it is on, Creavision leaves the device alone."
         }
       },
       "connect": {
@@ -163,12 +167,12 @@
         },
         "data_description": {
           "ups_level": "What you always keep for a power cut.",
-          "cautious_level": "Heaters would run only while the battery is above this."
+          "cautious_level": "Heaters run only while the battery is above this, when there is no plan from the account."
         }
       },
       "devices": {
         "title": "What could use spare sun",
-        "description": "Up to four plugs or climate devices, the most important first. This version only watches: it shows what it would do and switches nothing. You can leave this empty.",
+        "description": "Up to four plugs or climate devices, the most important first. At first they are only watched. With the solar plan of a Creavision account, each gets a switch \"may control\" on the page of this integration, off at first. You can leave this empty.",
         "data": {
           "devices": "Devices"
         }
@@ -182,11 +186,15 @@
           "hours_from": "Allowed from",
           "hours_to": "Allowed until",
           "climate_mode": "Use spare sun for",
-          "target": "Target while there is sun to spare"
+          "target": "Target while there is sun to spare",
+          "stays_on_understood": "I know that this plug stays on if Home Assistant stops suddenly",
+          "other_control": "Only while this is off"
         },
         "data_description": {
           "power_entity": "Optional. Without it, the usual power counts while the device is on.",
-          "hours_from": "Leave both hours empty for no limit."
+          "hours_from": "Leave both hours empty for no limit.",
+          "stays_on_understood": "Needed before the plug may be controlled. If Home Assistant crashes or loses power while the plug is on, it stays on until Home Assistant is back. The heater then runs on its own thermostat. This is not a safety device: the heater must have a thermostat and a safety valve of its own.",
+          "other_control": "Optional. If another automation also controls this device, choose its switch. While it is on, Creavision leaves the device alone."
         }
       },
       "connect": {
@@ -300,11 +308,12 @@
         "name": "{device} power"
       },
       "device_wish": {
-        "name": "{device} would",
+        "name": "{device} decision",
         "state": {
-          "off": "stay off",
-          "would_run": "run",
-          "would_try": "be tried"
+          "off": "off",
+          "would_run": "would run",
+          "would_try": "would be tried",
+          "runs": "on"
         }
       },
       "last_call": {
@@ -314,6 +323,20 @@
     "button": {
       "update_now": {
         "name": "Update now"
+      },
+      "device_run": {
+        "name": "{device}: run for an hour"
+      },
+      "device_stop": {
+        "name": "{device}: stop until tomorrow"
+      },
+      "device_resume": {
+        "name": "{device}: follow the sun"
+      }
+    },
+    "switch": {
+      "device_may": {
+        "name": "{device} may be controlled"
       }
     }
   },
@@ -326,6 +349,18 @@
     },
     "no_answer": {
       "message": "The server did not answer. It is tried again by itself."
+    },
+    "no_control": {
+      "message": "Controlling devices needs a connected Creavision account with the solar plan. Without it they are only watched."
+    },
+    "stays_on": {
+      "message": "{device} has no off timer, so it stays on if Home Assistant stops suddenly. Read and tick this under Configure, Devices first."
+    },
+    "other_controls": {
+      "message": "Another automation controls {device} now. Switch that one off first."
+    },
+    "not_allowed": {
+      "message": "Let {device} be controlled first."
     }
   },
   "issues": {
@@ -340,6 +375,14 @@
     "clock": {
       "title": "The clock of Home Assistant is wrong",
       "description": "It differs by more than 10 minutes from the server's, so the plan is followed at the wrong hours. Check the date and time of the system."
+    },
+    "plan_ends": {
+      "title": "Your solar plan ends on {date}",
+      "description": "After that day plugs and climate devices are no longer controlled, and the Energy view shows only today. What was switched on for spare sun is switched off. **A boiler on a controlled plug then stays off until someone switches it on.** You can renew the plan on the page of your home in the Creavision app. If you just renewed it, this goes away with the next call."
+    },
+    "plan_ended": {
+      "title": "Your solar plan has ended",
+      "description": "Plugs and climate devices are only watched now, and the Energy view shows only today. **A boiler on a plug that was controlled stays off until you switch it on.** Nothing was deleted. The plan can be taken again on the page of your home in the Creavision app."
     }
   }
 }
