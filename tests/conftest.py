@@ -62,11 +62,17 @@ class Clock:
 
     def __init__(self, hass, freezer):
         self.hass, self.freezer, self.seconds = hass, freezer, 1000.0
+        self.reporting = True
+        self.silent = set()
 
     async def go(self, seconds):
         for _ in range(0, seconds, 10):
             self.seconds += 10
             self.freezer.tick(timedelta(seconds=10))
+            if self.reporting:  # as a live sensor does, also when its number stays the same
+                for s in self.hass.states.async_all("sensor"):
+                    if s.entity_id.startswith("sensor.example_") and s.entity_id not in self.silent:
+                        self.hass.states.async_set(s.entity_id, s.state, s.attributes)
             async_fire_time_changed(self.hass, dt_util.utcnow())
             await self.hass.async_block_till_done()
 
@@ -75,7 +81,14 @@ class Clock:
 async def clock(hass, freezer):
     freezer.move_to("2030-01-10 12:00:00+00:00")
     c = Clock(hass, freezer)
-    with patch("custom_components.creavision.hub.clock.monotonic", lambda: c.seconds):
+
+    async def no_wait(_seconds):
+        """Time stands still here, so a real sleep would never end."""
+
+    with (
+        patch("custom_components.creavision.hub.clock.monotonic", lambda: c.seconds),
+        patch("custom_components.creavision.control.sleep", no_wait),
+    ):
         yield c
 
 

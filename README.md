@@ -149,6 +149,8 @@ could not be sent is kept for 7 days. *Update now* on the device page calls at o
 
 - **A number is missing.** The dashboard names the reading that has no value. Look at that entity in the integration it
   comes from.
+- **A sensor keeps its last number.** When none of the readings has reported for 10 minutes, they count as missing, and
+  what was switched on goes off. A battery percent that stands still while the battery fills or empties counts as missing too.
 - **The battery charges when it should be in use, or the other way round.** Under *Configure, Readings*, go on to the
   next step and turn the switch.
 - **Today or Energy is empty.** The first numbers come within a few minutes. There are none from before the set-up.

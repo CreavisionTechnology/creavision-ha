@@ -3,12 +3,12 @@
 The rules say what should run. This file brings the devices there, one look every 10 seconds, and keeps three promises:
 what a person changes by hand is left alone until the next day, what was switched on here is switched off again when
 Home Assistant stops, and after a crash everything is put right at the next start. For that, what it switched on is
-written down before it is switched on.
+written down before it is switched on. An order counts as done only once the device is seen to have followed it.
 """
 
 from __future__ import annotations
 
-from asyncio import Lock, gather, timeout
+from asyncio import Lock, gather, sleep, timeout
 from collections.abc import Callable, Coroutine
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -47,6 +47,7 @@ SILENT_S = 120  # a device may be away this long before its run ends
 PRESS_S = 120  # how often the off timer of a plug starts again
 TIMER_S = 270  # a plug with a timer that goes off after this long without a press did it by itself
 ORDER_S = 15  # the longest wait for one order
+SEEN_S = 3  # at a stop, how long to look whether a device followed
 
 HAND = "hand"
 STOPPED = "stopped"
@@ -86,6 +87,7 @@ class Device:
     was_on: bool = False  # as a plug was before that
     on: bool = False  # switched on here, and not yet put back
     before: list | None = None  # the mode and the target of a climate device before that
+    back: bool = False  # it is being given back as it was
     pause: str | None = None
     pause_day: str | None = None
     run_until: str | None = None
@@ -100,7 +102,7 @@ class Device:
     away_since: float | None = float("-inf")
     pressed: float = float("-inf")
 
-    KEPT = ("entity", "may", "taken", "was_on", "on", "before", "pause", "pause_day", "run_until")
+    KEPT = ("entity", "may", "taken", "was_on", "on", "before", "back", "pause", "pause_day", "run_until")
 
     @property
     def climate(self) -> bool:
@@ -144,7 +146,7 @@ async def put_back(hass: HomeAssistant, device: Device) -> None:
 
 
 async def give_back(hass: HomeAssistant, device: Device) -> None:
-    """Leave the device as it was before it was controlled."""
+    """Leave the device as it was before it was controlled. Only for the removal, where nothing can try again."""
     if device.climate:
         if device.on:
             await put_back(hass, device)
@@ -180,6 +182,7 @@ class Control:
                 device.settings = self.settings[key]
                 self.devices[key] = device
             elif device.on or (device.taken and device.was_on):
+                device.back = True
                 self.leaving.append(device)
 
     def _kept(self) -> dict:
@@ -190,20 +193,22 @@ class Control:
 
     def active(self, key: str) -> bool:
         """Whether this device may be switched now."""
-        return self.hub.link.may_control and self.devices[key].may and self.safe(key) and not self._other(key)
+        return self.hub.link.may_control and self.devices[key].may and self.safe(key) and self._other(key) is False
 
     def safe(self, key: str) -> bool:
         """Whether the person knows what happens at a crash, where there is something to know."""
         device = self.devices[key]
         return bool(device.climate or self.settings[key].get(STAYS_ON) or timer_button(self.hass, device.entity))
 
-    def _other(self, key: str) -> bool:
-        """Whether another automation controls it. A switch that does not answer counts as on."""
+    def _other(self, key: str) -> bool | None:
+        """Whether another automation controls it. None while its switch does not answer, which counts as on."""
         other = self.settings[key].get(OTHER)
         if not other:
             return False
         state = self.hass.states.get(other)
-        return state is None or state.state != STATE_OFF
+        if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+            return None
+        return state.state != STATE_OFF
 
     def problem(self, key: str) -> str | None:
         """Why it can not be controlled, as the key of a text."""
@@ -211,7 +216,7 @@ class Control:
             return "no_control"
         if not self.safe(key):
             return "stays_on"
-        return "other_controls" if self._other(key) else None
+        return None if self._other(key) is False else "other_controls"
 
     async def async_allow(self, key: str) -> None:
         """Take a device over."""
@@ -221,20 +226,17 @@ class Control:
                 translation_placeholders={"device": self.settings[key][NAME]},
             )  # fmt: skip
         device = self.devices[key]
-        device.may, device.pause = True, None
+        device.may, device.pause, device.back, device.want = True, None, False, None
         await self._now()
 
     async def async_forbid(self, key: str) -> None:
         """Give a device back as it was."""
         device = self.devices[key]
         async with self._lock:
-            device.may, device.pause_day, device.run_until = False, None, None
-            try:
-                await give_back(self.hass, device)
-            except Exception as err:
-                _LOGGER.warning("A device could not be given back as it was: %s", err)
-            device.pause = device.seen = device.want = None
-            device.reached = True
+            by_hand = device.pause == HAND
+            device.may, device.pause, device.run_until, device.want = False, None, None, None
+            device.taken = device.taken and not by_hand  # what the person did by hand stays
+            device.back = device.taken or device.on
         await self._now()
 
     async def async_run(self, key: str) -> None:
@@ -284,8 +286,12 @@ class Control:
             if device.run_until and datetime.fromisoformat(device.run_until) <= dt_util.utcnow():
                 device.run_until, changed = None, True
             changed |= self._look(now, device)
+            if device.back:
+                continue
             if not self.active(key):
-                if device.taken:  # the plan ended, or another automation took over: back to advice
+                if (
+                    device.taken and self._other(key) is not None
+                ):  # the plan ended, or another automation took over: back to advice
                     device.taken, device.run_until, changed = False, None, True
                 continue
             if not device.taken and device.seen is not None:
@@ -298,6 +304,9 @@ class Control:
                 watcher.blocked[key] = SILENT
             elif device.run_until:
                 watcher.forced.add(key)
+        for device in self.leaving:
+            changed |= self._look(now, device)
+        self.leaving = [d for d in self.leaving if d.back]
         if changed:
             self._keep()
 
@@ -314,15 +323,7 @@ class Control:
             device.away_since = device.want = device.seen = None
             device.reached = True
         if not device.reached:
-            # a target that the device rounds in its own way is no reason to go on for ever
-            near = device.climate and not device.want and device.tries >= TRIES
-            if not self._is(device, seen, device.want) and not (near and seen[0] == (device.before or [STATE_OFF])[0]):
-                return False
-            device.reached, device.other_look = True, False
-            device.seen = None if device.climate else seen
-            if not device.want:
-                device.on, device.before = False, None
-            return True
+            return self._followed(device, seen)
         if device.climate and now - device.ordered < SETTLE_S:
             return False
         ours = device.climate and device.on and device.want
@@ -342,6 +343,30 @@ class Control:
         device.on, device.before, device.want = False, None, None
         self._pause(device, HAND)
         return True
+
+    def _followed(self, device: Device, seen: Look) -> bool:
+        """Take note if the device did as ordered."""
+        if not self._is(device, seen, device.want) and not self._rounded(device, seen):
+            return False
+        device.reached, device.other_look = True, False
+        device.seen = None if device.climate else seen
+        self._done(device)
+        return True
+
+    def _done(self, device: Device) -> None:
+        """The device was seen to follow."""
+        if device.back:
+            device.back = device.taken = False
+        elif device.want:
+            return
+        device.on, device.before = False, None
+
+    def _rounded(self, device: Device, seen: Look) -> bool:
+        """Whether a climate device took its old target in its own way. That is no reason to go on for ever."""
+        if not device.climate or device.want or device.tries < TRIES or not device.before or not device.settings:
+            return False
+        raised = self._goal(device)[1]
+        return seen[0] == device.before[0] and seen[1] is not None and abs(seen[1] - raised) > 1
 
     def _is(self, device: Device, seen: Look, want: bool | None) -> bool:
         """Whether the device is as ordered."""
@@ -364,13 +389,15 @@ class Control:
         if self._closed or self._lock.locked():
             return
         watcher, jobs = self.hub.watcher, []
-        for key, device in self.devices.items():
-            if device.run_until and watcher.decisions[key].reason == "ups":
+        for key, device in [*self.devices.items(), *((None, d) for d in self.leaving)]:
+            if device.run_until and key and watcher.decisions[key].reason == "ups":
                 device.run_until = None
             seen = look(self.hass, device.entity)
             if seen is None:
                 continue
-            if key in watcher.controlled and device.taken and device.pause != HAND:
+            if device.back:
+                want = not device.climate and device.taken and device.was_on
+            elif key in watcher.controlled and device.taken and device.pause != HAND:
                 want = watcher.running(key)
             elif device.on:
                 want = False
@@ -383,11 +410,14 @@ class Control:
                 )  # fmt: skip
                 if done:
                     device.want, device.reached = want, True
+                    if device.back:
+                        self._done(device)
+                        self._keep()
                 else:
                     device.tries = 0
                     jobs.append((device, want))
             elif not device.reached and now - device.ordered >= AGAIN_S:
-                if want and device.tries >= TRIES:
+                if want and device.tries >= TRIES and not device.back:
                     _LOGGER.warning("%s does not follow. It is left off until tomorrow or until resumed", device.entity)
                     self._pause(device, SILENT)
                     self._keep()
@@ -396,11 +426,12 @@ class Control:
             elif (
                 want
                 and not device.climate
+                and not device.back
                 and now - device.pressed >= PRESS_S
                 and timer_button(self.hass, device.entity)
             ):
                 jobs.append((device, want))
-        if jobs or any(look(self.hass, d.entity) for d in self.leaving):
+        if jobs:
             jobs.sort(key=lambda job: job[1])  # off comes first
             self.hass.async_create_task(self._do(now, jobs), "creavision control")
 
@@ -408,23 +439,23 @@ class Control:
         async with self._lock:
             if self._closed:
                 return
-            for device in [d for d in self.leaving if look(self.hass, d.entity)]:
-                await self._try(partial(give_back, self.hass), device)
-                self.leaving.remove(device)
             for device, want in jobs:
                 if want and not device.on:
                     seen = look(self.hass, device.entity)
                     device.before = list(seen) if device.climate and seen else None
                     device.on = True
                 again = want and device.want and device.reached  # only the timer of the plug starts again
-                device.want, device.pressed = want, now
+                device.want = want
                 if not again:
                     device.ordered, device.reached, device.tries = now, False, device.tries + 1
             await self._store.async_save(self._kept())  # before anything is switched on
             for device, want in jobs:
                 if self._closed:
                     return
-                await self._try(self._switch_on if want else partial(put_back, self.hass), device)
+                if await self._try(self._switch_on if want else partial(put_back, self.hass), device):
+                    device.pressed = now
+                    if not device.reached and (seen := look(self.hass, device.entity)) and self._followed(device, seen):
+                        self._keep()
 
     async def _try(self, what: Callable[[Device], Coroutine[Any, Any, None]], device: Device) -> bool:
         try:
@@ -436,7 +467,8 @@ class Control:
 
     async def _switch_on(self, device: Device) -> None:
         if not device.climate:
-            if button := timer_button(self.hass, device.entity):
+            button = None if device.back else timer_button(self.hass, device.entity)
+            if button:
                 await order(self.hass, "button", "press", button)
             else:
                 await order(self.hass, "switch", SERVICE_TURN_ON, device.entity)
@@ -458,11 +490,17 @@ class Control:
             return
         self._closed = True
         async with self._lock:
-            on = [d for d in self.devices.values() if d.on]
-            done = await gather(*(self._try(partial(put_back, self.hass), d) for d in on))
-            for device, ok in zip(on, done, strict=True):
-                if ok:  # else the next start puts it right
-                    device.on, device.before = False, None
+            # one that is being given back switched on goes on with that at the next start
+            on = [d for d in self.devices.values() if d.on and not (d.back and d.was_on and not d.climate)]
+            await gather(*(self._try(partial(put_back, self.hass), d) for d in on))
+            for _ in range(SEEN_S * 2):
+                for device in [d for d in on if (seen := look(self.hass, d.entity)) and self._is(d, seen, False)]:
+                    device.want = False
+                    self._done(device)
+                    on.remove(device)
+                if not on:
+                    break
+                await sleep(0.5)  # what is still not seen off is put right by the next start
             await self._store.async_save(self._kept())
 
 

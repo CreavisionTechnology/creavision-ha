@@ -56,6 +56,8 @@ from .rules import Flows, Heater, House, Readings, Watcher, flows, grid_from_res
 type CreavisionConfigEntry = ConfigEntry[Hub]
 
 HOLD_SECONDS = 120  # a reading that goes missing keeps its last value this long
+FROZEN = timedelta(minutes=10)  # with no report of any reading for this long, the numbers are old
+LEVEL_POINTS = 5  # a battery percent without a report while this much went in or out is old too
 LONGEST_STEP = 60  # longer pauses are not counted as energy
 
 CONVERTERS = {
@@ -168,6 +170,8 @@ class Hub:
         self.drawn: dict[str, float] = {d[KEY]: 0.0 for d in self.devices}
         self.energy: dict[str, float] = {}
         self._held: dict[str, _Held] = {}
+        self._level_report: datetime | None = None
+        self._level_moved = 0.0  # points of the battery since that report
         self._last: float | None = None
         self._listeners: list[CALLBACK_TYPE] = []
 
@@ -211,6 +215,7 @@ class Hub:
             self._average(dt)
 
         readings, missing = read(self.hass, self.options)
+        self._distrust(dt, readings, missing)
         self._hold(now, readings, missing)
         self.readings, self.missing = readings, missing
         self.drawn = {d[KEY]: device_power(self.hass, d) for d in self.devices}
@@ -221,6 +226,24 @@ class Hub:
         self.control.prepare(now)
         self.watcher.step(now, local.time(), local.date(), readings, self.drawn)
         self.control.follow(now)
+
+    def _distrust(self, dt: float, r: Readings, missing: set[str]) -> None:
+        """Many sensors keep their last number when their source stops. Old numbers count as missing."""
+        names = (SOLAR_POWER, HOUSE_POWER, BATTERY_POWER, CHARGE_CURRENT, BATTERY_VOLTAGE, BATTERY_LEVEL, GRID_POWER)
+        states = [self.hass.states.get(self.options[n]) for n in names if self.options.get(n)]
+        reports = [s.last_reported for s in states if s]
+        if reports and dt_util.utcnow() - max(reports) >= FROZEN:
+            r.solar = r.house = r.battery = r.grid = r.level = r.voltage = None
+            missing |= {SOLAR_POWER, HOUSE_POWER, BATTERY_POWER, BATTERY_LEVEL}
+            return
+        level = self.hass.states.get(self.options[BATTERY_LEVEL])
+        if level and level.last_reported != self._level_report:
+            self._level_report, self._level_moved = level.last_reported, 0.0
+        elif r.battery is not None and 0 < dt <= LONGEST_STEP:
+            self._level_moved += r.battery * dt / 3.6e6 / self.options[BATTERY_KWH] * 100
+        if r.level is not None and r.level < 95 and abs(self._level_moved) >= LEVEL_POINTS:
+            r.level = None
+            missing.add(BATTERY_LEVEL)
 
     def _hold(self, now: float, r: Readings, missing: set[str]) -> None:
         """Bridge short gaps with the last value."""

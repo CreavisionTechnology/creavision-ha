@@ -443,3 +443,112 @@ async def test_the_dashboard_learns_whether_the_history_is_paid(hass, home, cloc
     await client.send_json({"id": 1, "type": "creavision/solar"})
     account = (await client.receive_json())["result"]["account"]
     assert account == {"connected": True, "no_plan": None, "paid": True, "ended": False}
+
+
+async def test_an_order_that_got_lost_when_it_was_forbidden(hass, home, clock, paid):
+    await allow(hass, paid, "aaaa")
+    await clock.go(20)
+    home.plug("unavailable")
+    home.deaf.add(BOILER)
+    await paid.runtime_data.control.async_forbid("aaaa")
+    await clock.go(20)
+    home.deaf.clear()
+    home.plug("on")
+    await clock.go(60)
+    assert home.now[0] == "off"
+
+
+async def test_an_order_that_got_lost_at_a_stop(hass, home, clock, paid):
+    home.room("heat", 19)
+    await clock.go(20)
+    await allow(hass, paid, "bbbb")
+    await clock.go(60)
+    assert home.now[1:] == ("heat", 23)
+    home.deaf.add(ROOM)
+    assert await hass.config_entries.async_unload(paid.entry_id)
+    home.deaf.clear()
+    sun(hass, **DARK)
+    assert await hass.config_entries.async_setup(paid.entry_id)
+    home.serve()
+    await clock.go(120)
+    assert home.now[1:] == ("heat", 19)
+
+
+async def test_an_order_that_failed_for_a_device_no_longer_picked(hass, home, clock, paid):
+    async def fails(call):
+        raise HomeAssistantError("no radio")
+
+    await allow(hass, paid, "aaaa")
+    await clock.go(20)
+    hass.services.async_register("switch", "turn_off", fails)
+    hass.config_entries.async_update_entry(paid, options={**paid.options, "devices": [paid.options["devices"][1]]})
+    await hass.config_entries.async_reload(paid.entry_id)
+    hass.services.async_register("switch", "turn_off", fails)
+    await clock.go(20)
+    assert home.now[0] == "on"
+    home.serve()
+    await clock.go(120)
+    assert home.now[0] == "off"
+    assert not paid.runtime_data.control.leaving
+
+
+async def test_the_old_target_is_asked_for_until_it_is_there(hass, home, clock, paid):
+    home.room("heat", 19)
+    await clock.go(20)
+    await allow(hass, paid, "bbbb")
+    await clock.go(700)
+    home.deaf.add(ROOM)
+    sun(hass, **DARK)
+    await clock.go(400)
+    assert home.now[1:] == ("heat", 23)
+    home.deaf.clear()
+    await clock.go(120)
+    assert home.now[1:] == ("heat", 19)
+
+
+async def test_the_other_switch_comes_late_at_a_start(hass, ready, clock, options, server):
+    options["devices"][0].update(stays_on_understood=True, other_control="input_boolean.example_other")
+    hass.states.async_set("input_boolean.example_other", "off")
+    entry = MockConfigEntry(domain="creavision", data=dict(ACCOUNT), options=options, entry_id="example")
+    home = Home(hass)
+    sun(hass, **DARK)
+    home.plug("on")
+    server.post(CALL, json=answer(paid_until=(dt_util.utcnow() + timedelta(days=30)).isoformat()))
+    await start(hass, entry)
+    home.serve()
+    await clock.go(20)
+    await allow(hass, entry, "aaaa")
+    await clock.go(20)
+    assert home.now[0] == "off"
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    hass.states.async_remove("input_boolean.example_other")
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    home.serve()
+    await clock.go(20)
+    hass.states.async_set("input_boolean.example_other", "off")
+    await clock.go(20)
+    await entry.runtime_data.control.async_forbid("aaaa")
+    await clock.go(20)
+    assert home.now[0] == "on"
+
+
+async def test_numbers_that_no_longer_change_are_not_believed(hass, home, clock, paid):
+    await allow(hass, paid, "aaaa")
+    await clock.go(20)
+    clock.reporting = False
+    await clock.go(500)
+    assert home.now[0] == "on"
+    await clock.go(400)
+    assert (home.now[0], decision(hass, paid)) == ("off", ("off", "missing"))
+
+
+async def test_a_battery_percent_that_stands_still_is_counted_on(hass, home, clock, paid):
+    """The other sensors still report, and the battery empties."""
+    sun(hass, **{**DARK, "level": 60, "house": 2400, "battery": -2400})
+    await clock.go(20)
+    stands = hass.states.get("sensor.example_battery")
+    clock.silent = {stands.entity_id}
+    await clock.go(1200)
+    hub = paid.runtime_data
+    assert "battery_level" in hub.missing
+    assert hub.watcher.level < 60
