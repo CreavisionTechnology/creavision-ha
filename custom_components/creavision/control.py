@@ -42,7 +42,8 @@ _LOGGER = logging.getLogger(__name__)
 RUN_NOW = timedelta(hours=1)
 AGAIN_S = 60  # an order that changed nothing is given again after this long
 TRIES = 3  # after so many the device counts as silent
-SETTLE_S = 30  # a device may show what was ordered and take it back, or correct its numbers, this long
+SETTLE_S = 30  # a climate device may show what was ordered and take it back, or correct its numbers, this long
+TAKEN_BACK_S = 90  # a plug that says on again this long after it went off missed the order: many are asked every 30 s
 SILENT_S = 120  # a device may be away this long before its run ends
 PRESS_S = 120  # how often the off timer of a plug starts again
 TIMER_S = 270  # a plug with a timer that goes off after this long without a press did it by itself
@@ -305,7 +306,7 @@ class Control:
                 watcher.forced.add(key)
         for device in self.leaving:
             changed |= self._look(now, device)
-        self.leaving = [d for d in self.leaving if d.back or d.on or now - d.ordered < SETTLE_S]
+        self.leaving = [d for d in self.leaving if d.back or d.on or now - d.ordered < TAKEN_BACK_S]
         if changed:
             self._keep()
 
@@ -333,7 +334,7 @@ class Control:
             device.other_look = True
             return False
         device.seen, device.other_look = seen, False
-        if not device.climate and device.want is False and seen[0] == STATE_ON and now - device.ordered < SETTLE_S:
+        if not device.climate and device.want is False and seen[0] == STATE_ON and now - device.ordered < TAKEN_BACK_S:
             device.on, device.want = True, None  # it showed off too early: the order got lost
             return True
         if not device.taken or not device.may:

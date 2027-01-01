@@ -95,7 +95,8 @@ With the solar plan, each device has a switch *may be controlled* on the page of
 - **A climate device** gets the target you chose while there is sun to spare, and then its old target and mode back.
   Your own target always holds.
 - **You come first.** What you change by hand is left alone until the next day, or until you press *Follow the sun*. A
-  change by another automation of yours counts as by hand.
+  change by another automation of yours counts as by hand. A plug that comes on within 90 seconds after it was switched
+  off here is switched off once more, because the first order may have been lost.
 - **Run 1 hour** and **Stop until tomorrow** are on the dashboard. They work without internet. Nothing runs under the
   UPS level.
 - **Turning the switch off** gives the device back as it was before.

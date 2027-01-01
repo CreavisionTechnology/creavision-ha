@@ -488,7 +488,7 @@ async def test_an_order_that_failed_for_a_device_no_longer_picked(hass, home, cl
     await clock.go(20)
     assert home.now[0] == "on"
     home.serve()
-    await clock.go(120)
+    await clock.go(200)
     assert home.now[0] == "off"
     assert not paid.runtime_data.control.leaving
 
@@ -555,8 +555,9 @@ async def test_a_battery_percent_that_stands_still_is_counted_on(hass, home, clo
     assert hub.watcher.level < 60
 
 
+@pytest.mark.parametrize("after", [0, 40])
 @pytest.mark.parametrize("forbidden", [False, True])
-async def test_off_that_is_shown_and_then_taken_back(hass, home, clock, paid, forbidden):
+async def test_off_that_is_shown_and_then_taken_back(hass, home, clock, paid, forbidden, after):
     """The order got lost, but the other integration showed off until it asked the device."""
     await allow(hass, paid, "aaaa")
     await clock.go(700)
@@ -566,9 +567,10 @@ async def test_off_that_is_shown_and_then_taken_back(hass, home, clock, paid, fo
     else:
         sun(hass, **{**DARK, "level": 39})
         await clock.go(10)
+    await clock.go(after)
     assert home.now[0] == "off"
     home.plug("on")
-    await clock.go(60)
+    await clock.go(120)
     assert home.now[0] == "off"
     home.plug("on")  # later it is a hand
     await clock.go(60)
