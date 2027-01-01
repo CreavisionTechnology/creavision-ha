@@ -153,6 +153,7 @@ async def test_a_climate_device_gets_its_own_target_back(hass, home, clock, paid
     await paid.runtime_data.control.async_forbid("bbbb")
     await hass.async_block_till_done()
     assert home.now[1:] == ("heat", 19)
+    await clock.go(40)
     # a higher target of the person's own is not taken down
     home.room("heat", 25)
     await allow(hass, paid, "bbbb")
@@ -263,7 +264,7 @@ async def test_shutdown_switches_off_first(hass, home, clock, paid, hass_storage
     await clock.go(600)
     assert home.now == ("off", "heat", 19)
     kept = hass_storage["creavision.example.control"]["data"]["devices"]
-    assert all(d["may"] and not d["on"] for d in kept.values())
+    assert all(d["may"] and d["on"] for d in kept.values())  # the next start looks whether they followed
 
 
 async def test_after_a_crash_everything_is_put_right(hass, ready, clock, paid, server, hass_storage):
@@ -552,3 +553,48 @@ async def test_a_battery_percent_that_stands_still_is_counted_on(hass, home, clo
     hub = paid.runtime_data
     assert "battery_level" in hub.missing
     assert hub.watcher.level < 60
+
+
+@pytest.mark.parametrize("forbidden", [False, True])
+async def test_off_that_is_shown_and_then_taken_back(hass, home, clock, paid, forbidden):
+    """The order got lost, but the other integration showed off until it asked the device."""
+    await allow(hass, paid, "aaaa")
+    await clock.go(700)
+    if forbidden:
+        await paid.runtime_data.control.async_forbid("aaaa")
+        await hass.async_block_till_done()
+    else:
+        sun(hass, **{**DARK, "level": 39})
+        await clock.go(10)
+    assert home.now[0] == "off"
+    home.plug("on")
+    await clock.go(60)
+    assert home.now[0] == "off"
+    home.plug("on")  # later it is a hand
+    await clock.go(60)
+    assert home.now[0] == "on"
+
+
+async def test_an_old_target_that_is_shown_and_then_taken_back(hass, home, clock, paid):
+    home.room("heat", 19)
+    await clock.go(20)
+    await allow(hass, paid, "bbbb")
+    await clock.go(700)
+    sun(hass, **DARK)
+    await clock.go(10)
+    assert home.now[1:] == ("heat", 19)
+    home.room("heat", 23)
+    await clock.go(120)
+    assert home.now[1:] == ("heat", 19)
+
+
+async def test_a_full_battery_percent_that_stands_still_is_not_believed(hass, home, clock, paid):
+    sun(hass, **{**SUNNY, "level": 100})
+    await allow(hass, paid, "aaaa")
+    clock.silent = {"sensor.example_battery"}
+    await clock.go(7200)
+    assert home.now[0] == "on"  # nothing goes in any more, and that is as it should be
+    assert not paid.runtime_data.missing
+    sun(hass, **{**DARK, "level": 100, "house": 2400, "battery": -2400})
+    await clock.go(4 * 3600)
+    assert home.now[0] == "off"

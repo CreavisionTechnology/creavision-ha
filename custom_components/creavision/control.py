@@ -8,7 +8,7 @@ written down before it is switched on. An order counts as done only once the dev
 
 from __future__ import annotations
 
-from asyncio import Lock, gather, sleep, timeout
+from asyncio import Lock, gather, timeout
 from collections.abc import Callable, Coroutine
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -42,12 +42,11 @@ _LOGGER = logging.getLogger(__name__)
 RUN_NOW = timedelta(hours=1)
 AGAIN_S = 60  # an order that changed nothing is given again after this long
 TRIES = 3  # after so many the device counts as silent
-SETTLE_S = 30  # a climate device may correct its own numbers this long after an order
+SETTLE_S = 30  # a device may show what was ordered and take it back, or correct its numbers, this long
 SILENT_S = 120  # a device may be away this long before its run ends
 PRESS_S = 120  # how often the off timer of a plug starts again
 TIMER_S = 270  # a plug with a timer that goes off after this long without a press did it by itself
 ORDER_S = 15  # the longest wait for one order
-SEEN_S = 3  # at a stop, how long to look whether a device followed
 
 HAND = "hand"
 STOPPED = "stopped"
@@ -306,7 +305,7 @@ class Control:
                 watcher.forced.add(key)
         for device in self.leaving:
             changed |= self._look(now, device)
-        self.leaving = [d for d in self.leaving if d.back]
+        self.leaving = [d for d in self.leaving if d.back or d.on or now - d.ordered < SETTLE_S]
         if changed:
             self._keep()
 
@@ -323,7 +322,7 @@ class Control:
             device.away_since = device.want = device.seen = None
             device.reached = True
         if not device.reached:
-            return self._followed(device, seen)
+            return self._followed(now, device, seen)
         if device.climate and now - device.ordered < SETTLE_S:
             return False
         ours = device.climate and device.on and device.want
@@ -334,6 +333,9 @@ class Control:
             device.other_look = True
             return False
         device.seen, device.other_look = seen, False
+        if not device.climate and device.want is False and seen[0] == STATE_ON and now - device.ordered < SETTLE_S:
+            device.on, device.want = True, None  # it showed off too early: the order got lost
+            return True
         if not device.taken or not device.may:
             return False
         by_timer = device.on and seen[0] == STATE_OFF and now - device.pressed >= TIMER_S
@@ -344,8 +346,10 @@ class Control:
         self._pause(device, HAND)
         return True
 
-    def _followed(self, device: Device, seen: Look) -> bool:
-        """Take note if the device did as ordered."""
+    def _followed(self, now: float, device: Device, seen: Look) -> bool:
+        """Take note if the device did as ordered. A climate device is believed only when it has settled."""
+        if device.climate and not device.want and now - device.ordered < SETTLE_S:
+            return False
         if not self._is(device, seen, device.want) and not self._rounded(device, seen):
             return False
         device.reached, device.other_look = True, False
@@ -363,7 +367,7 @@ class Control:
 
     def _rounded(self, device: Device, seen: Look) -> bool:
         """Whether a climate device took its old target in its own way. That is no reason to go on for ever."""
-        if not device.climate or device.want or device.tries < TRIES or not device.before or not device.settings:
+        if not device.climate or device.want or not device.before or not device.settings:
             return False
         raised = self._goal(device)[1]
         return seen[0] == device.before[0] and seen[1] is not None and abs(seen[1] - raised) > 1
@@ -404,13 +408,15 @@ class Control:
             else:
                 continue
             if device.want is not want:
-                # A climate device that was not raised here is the person's own while there is no sun to spare.
-                done = device.on and self._is(device, seen, True) if want else not device.on and (
-                    device.climate or self._is(device, seen, False)
-                )  # fmt: skip
+                if want:
+                    done = device.on and self._is(device, seen, True)
+                elif device.on:  # from before a stop. Without an order since the start, what it shows is the truth
+                    done = not device.ordered and (self._is(device, seen, False) or self._rounded(device, seen))
+                else:  # a climate device that was not raised here is the person's own while there is no sun
+                    done = device.climate or self._is(device, seen, False)
                 if done:
                     device.want, device.reached = want, True
-                    if device.back:
+                    if device.on or device.back:
                         self._done(device)
                         self._keep()
                 else:
@@ -454,7 +460,11 @@ class Control:
                     return
                 if await self._try(self._switch_on if want else partial(put_back, self.hass), device):
                     device.pressed = now
-                    if not device.reached and (seen := look(self.hass, device.entity)) and self._followed(device, seen):
+                    if (
+                        not device.reached
+                        and (seen := look(self.hass, device.entity))
+                        and self._followed(now, device, seen)
+                    ):
                         self._keep()
 
     async def _try(self, what: Callable[[Device], Coroutine[Any, Any, None]], device: Device) -> bool:
@@ -485,7 +495,10 @@ class Control:
             self._store.async_delay_save(self._kept, 1)
 
     async def async_close(self) -> None:
-        """Switch off what was switched on here, before Home Assistant stops or the integration is unloaded."""
+        """Switch off what was switched on here, before Home Assistant stops or the integration is unloaded.
+
+        Whether the devices follow is not waited for. They stay written down, and the next start looks at them.
+        """
         if self._closed:
             return
         self._closed = True
@@ -493,14 +506,6 @@ class Control:
             # one that is being given back switched on goes on with that at the next start
             on = [d for d in self.devices.values() if d.on and not (d.back and d.was_on and not d.climate)]
             await gather(*(self._try(partial(put_back, self.hass), d) for d in on))
-            for _ in range(SEEN_S * 2):
-                for device in [d for d in on if (seen := look(self.hass, d.entity)) and self._is(d, seen, False)]:
-                    device.want = False
-                    self._done(device)
-                    on.remove(device)
-                if not on:
-                    break
-                await sleep(0.5)  # what is still not seen off is put right by the next start
             await self._store.async_save(self._kept())
 
 

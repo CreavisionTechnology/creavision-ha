@@ -81,14 +81,7 @@ class Clock:
 async def clock(hass, freezer):
     freezer.move_to("2030-01-10 12:00:00+00:00")
     c = Clock(hass, freezer)
-
-    async def no_wait(_seconds):
-        """Time stands still here, so a real sleep would never end."""
-
-    with (
-        patch("custom_components.creavision.hub.clock.monotonic", lambda: c.seconds),
-        patch("custom_components.creavision.control.sleep", no_wait),
-    ):
+    with patch("custom_components.creavision.hub.clock.monotonic", lambda: c.seconds):
         yield c
 
 

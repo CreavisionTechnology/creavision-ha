@@ -241,7 +241,9 @@ class Hub:
             self._level_report, self._level_moved = level.last_reported, 0.0
         elif r.battery is not None and 0 < dt <= LONGEST_STEP:
             self._level_moved += r.battery * dt / 3.6e6 / self.options[BATTERY_KWH] * 100
-        if r.level is not None and r.level < 95 and abs(self._level_moved) >= LEVEL_POINTS:
+        if r.level is not None and r.level >= 95:  # a full battery may take more without counting up
+            self._level_moved = min(self._level_moved, 0.0)
+        if r.level is not None and abs(self._level_moved) >= LEVEL_POINTS:
             r.level = None
             missing.add(BATTERY_LEVEL)
 
