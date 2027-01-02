@@ -36,6 +36,7 @@ from .const import (
     POWER_W,
     UPS_LEVEL,
 )
+from .live import Live, pace
 from .plan import BadPlan, Plan, accept
 from .quarters import KEPT, Quarters
 
@@ -104,6 +105,7 @@ class Link:
         self.options = dict(entry.options)
         self.settings = what_is_sent(hass, self.options)
         self.quarters = Quarters()
+        self.live = Live(hass, entry)
         self.plan: Plan | None = None
         self.no_plan: str | None = None
         self.paid_until: datetime | None = None
@@ -166,6 +168,7 @@ class Link:
         self.last_call, self.next_call = _stamp(kept.get("last_call")), _stamp(kept.get("next_call"))
         self.not_before = _stamp(kept.get("not_before"))
         self.paid_until = _stamp(kept.get("paid_until"))
+        self.live.every = pace(kept.get("live_every"))
         if kept.get("plan"):
             try:
                 self.plan = accept(kept["plan"], self.made_for, None)
@@ -175,6 +178,7 @@ class Link:
     @callback
     def async_start(self) -> CALLBACK_TYPE:
         """Plan the first call."""
+        self.live.offer(self.live.every if self.connected else None)
         if self.connected:
             self._plan_first()
         elif self.entry.data.get(ENDED):
@@ -184,6 +188,7 @@ class Link:
     @callback
     def _stop(self) -> None:
         self._closed = True
+        self.live.close()
         if self._timer:
             self._timer()
             self._timer = None
@@ -209,9 +214,12 @@ class Link:
         self._timer = None if self._closed else async_call_later(self.hass, seconds, self._due)
 
     @callback
-    def add(self, *step: Any) -> None:
+    def add(self, at: datetime, seconds: float, values: dict, hidden: bool, drawn: dict, usual: dict) -> None:
         """Count one step of the house."""
-        if self.connected and self.quarters.add(*step):
+        if not self.connected:
+            return
+        self.live.add(at, seconds, values, drawn, usual)
+        if self.quarters.add(at, seconds, values, hidden, drawn, usual):
             self._keep()
 
     @callback
@@ -228,6 +236,7 @@ class Link:
             "settings": self._sent_settings,
             "plan": self.plan.raw if self.plan else None,
             "every": self._every,
+            "live_every": self.live.every,
             "last_call": text(self.last_call),
             "next_call": text(self.next_call),
             "not_before": text(self.not_before),
@@ -305,6 +314,7 @@ class Link:
             return self._again(str(failed))
         self._failed, self.not_before, self.last_call = 0, None, dt_util.utcnow()
         self._sent_settings, self._answered = self.settings, True
+        self.live.offer(pace(answer.get("live_every_s")))
         self._take(answer, sent)
         return self._pace(answer, len(sent))
 
@@ -323,6 +333,7 @@ class Link:
             data = {k: v for k, v in self.entry.data.items() if k != ACCOUNT_KEY}
             self.hass.config_entries.async_update_entry(self.entry, data={**data, ENDED: True})
             self.last_call = None  # a new connection calls at once
+            self.live.offer(None)
             self.entry.async_start_reauth(self.hass)
             return None
         if no.code == "too_old":

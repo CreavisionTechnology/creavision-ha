@@ -147,7 +147,7 @@ battery under the UPS level.
 To connect, choose *Connect an account* in the set-up or under *Configure*, open the page it shows, sign in and type the
 code. This integration never sees your password. You can end the connection from either side at any time.
 
-**What is sent,** about every 3 hours, to Creavision's server only:
+**What is sent,** to Creavision's server only, about every 15 minutes:
 
 - 15-minute averages of the battery percent and of the battery, sun, house and grid power, the level that was kept, and
   the minutes when a full battery may have hidden sun.
@@ -156,11 +156,19 @@ code. This integration never sees your password. You can end the connection from
 - the sizes and levels you typed, and the program's version;
 - the place of your home, rounded to about 5 km, for the forecast.
 
+**Live values.** With the switch *Send live values every minute* on, once a minute it also sends the battery percent, the
+battery, sun, house and grid power, the level that is kept and the power of each device. Your page in the account then
+shows the house as it is now. House power by the minute shows more than the averages: also when a kettle or an oven goes
+on. Creavision keeps the minutes for 7 days. You see the switch when you connect, where it is on. If your home was
+connected before version 0.5.0, it is off, and Home Assistant asks you once under *Settings, Repairs*. Change it at any
+time under *Configure, Live values*.
+
 **What is never sent:** names of entities, rooms or devices, room temperatures, your exact address, or anything else in
 Home Assistant.
 
 Without an answer from the server, the house goes on with the last plan, and after that with the cautious level. What
-could not be sent is kept for 7 days. *Update now* on the device page calls at once.
+could not be sent is kept for 7 days, except live values, which are never sent later. *Update now* on the device page
+calls at once.
 
 ## Good to know
 

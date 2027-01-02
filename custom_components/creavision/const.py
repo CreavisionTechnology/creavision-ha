@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 DOMAIN = "creavision"
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 
 STEP_SECONDS = 10
 ENERGY_WRITE_SECONDS = 60
@@ -52,4 +52,5 @@ TIMER_BUTTON = "on for 5 minutes"  # a plug with this button goes off by itself
 ACCOUNT_KEY = "account_key"
 ADDRESS = "address"
 ENDED = "ended"
+LIVE = "live_values"  # in the options: the person's yes or no to live values, missing when never asked
 SERVER = "https://connect.iot.creavision.tech"

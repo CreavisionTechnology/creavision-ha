@@ -75,7 +75,10 @@
       },
       "connect": {
         "title": "Connect your Creavision account",
-        "description": "**Sent about every 3 hours**\n- 15-minute averages of the battery, sun, house and grid power. House power also shows when someone is at home.\n- For each device you picked: plug or climate, its power, minutes on and energy.\n- The sizes and levels you typed.\n- The place of your home, rounded to about 5 km, for the forecast.\n\n**Never sent**\n- Names of entities, rooms or devices.\n- Any other entity, room temperatures, or the exact address.\n\nNext you get a code to type on the Creavision page. This integration never sees your password.",
+        "description": "**Sent about every 15 minutes**\n- 15-minute averages of the battery, sun, house and grid power. House power also shows when someone is at home.\n- For each device you picked: plug or climate, its power, minutes on and energy.\n- The sizes and levels you typed.\n- The place of your home, rounded to about 5 km, for the forecast.\n\n**Sent every minute, while the switch below is on**\n- The battery percent and the power of the battery, sun, house, grid and each device you picked, and the level that is kept.\n- House power by the minute shows more: also when a kettle or an oven goes on. Creavision keeps the minutes for 7 days.\n\n**Never sent**\n- Names of entities, rooms or devices.\n- Any other entity, room temperatures, or the exact address.\n\nNext you get a code to type on the Creavision page. This integration never sees your password.",
+        "data": {
+          "live_values": "Send live values every minute"
+        },
         "sections": {
           "more": {
             "name": "Another server",
@@ -127,6 +130,7 @@
           "readings": "Readings",
           "house": "The house",
           "devices": "Devices",
+          "live": "Live values",
           "connect": "Connect an account",
           "disconnect": "Disconnect the account",
           "without": "Go on without an account"
@@ -204,9 +208,19 @@
           "other_control": "Optional. If another automation also controls this device, choose its switch. While it is on, Creavision leaves the device alone."
         }
       },
+      "live": {
+        "title": "Live values",
+        "description": "With this on, your page in the Creavision account shows the house as it is now. Once a minute this goes to Creavision's server:\n- The battery percent and the power of the battery, sun, house, grid and each device you picked, and the level that is kept.\n\nHouse power by the minute shows more than the 15-minute averages: not only that someone is at home, but also when a kettle or an oven goes on. Creavision keeps the minutes for 7 days. With this off, only the 15-minute averages are sent.",
+        "data": {
+          "live_values": "Send live values every minute"
+        }
+      },
       "connect": {
         "title": "Connect your Creavision account",
-        "description": "**Sent about every 3 hours**\n- 15-minute averages of the battery, sun, house and grid power. House power also shows when someone is at home.\n- For each device you picked: plug or climate, its power, minutes on and energy.\n- The sizes and levels you typed.\n- The place of your home, rounded to about 5 km, for the forecast.\n\n**Never sent**\n- Names of entities, rooms or devices.\n- Any other entity, room temperatures, or the exact address.\n\nNext you get a code to type on the Creavision page. This integration never sees your password.",
+        "description": "**Sent about every 15 minutes**\n- 15-minute averages of the battery, sun, house and grid power. House power also shows when someone is at home.\n- For each device you picked: plug or climate, its power, minutes on and energy.\n- The sizes and levels you typed.\n- The place of your home, rounded to about 5 km, for the forecast.\n\n**Sent every minute, while the switch below is on**\n- The battery percent and the power of the battery, sun, house, grid and each device you picked, and the level that is kept.\n- House power by the minute shows more: also when a kettle or an oven goes on. Creavision keeps the minutes for 7 days.\n\n**Never sent**\n- Names of entities, rooms or devices.\n- Any other entity, room temperatures, or the exact address.\n\nNext you get a code to type on the Creavision page. This integration never sees your password.",
+        "data": {
+          "live_values": "Send live values every minute"
+        },
         "sections": {
           "more": {
             "name": "Another server",
@@ -400,6 +414,20 @@
     "plan_ended": {
       "title": "Your solar plan has ended",
       "description": "Plugs and climate devices are only watched now, and the Energy view shows only today. **A boiler on a plug that was controlled stays off until you switch it on.** Nothing was deleted. The plan can be taken again on the page of your home in the Creavision app."
+    },
+    "live_values": {
+      "title": "New: live values in your Creavision account",
+      "fix_flow": {
+        "step": {
+          "choose": {
+            "title": "New: live values in your Creavision account",
+            "description": "With this on, your page in the Creavision account shows the house as it is now. Once a minute this goes to Creavision's server:\n- The battery percent and the power of the battery, sun, house, grid and each device you picked, and the level that is kept.\n\nHouse power by the minute shows more than the 15-minute averages: not only that someone is at home, but also when a kettle or an oven goes on. Creavision keeps the minutes for 7 days. With this off, only the 15-minute averages are sent.\n\nYou can change this at any time under Configure, Live values.",
+            "data": {
+              "live_values": "Send live values every minute"
+            }
+          }
+        }
+      }
     }
   }
 }

@@ -75,7 +75,10 @@
       },
       "connect": {
         "title": "Conectează contul Creavision",
-        "description": "**Se trimit cam la fiecare 3 ore**\n- Mediile pe 15 minute ale puterii bateriei, soarelui, casei și rețelei. Puterea casei arată și când este cineva acasă.\n- Pentru fiecare dispozitiv ales: priză sau climă, puterea, minutele de funcționare și energia.\n- Mărimile și nivelurile scrise de tine.\n- Locul casei, rotunjit la aproximativ 5 km, pentru prognoză.\n\n**Nu se trimit niciodată**\n- Numele entităților, camerelor sau dispozitivelor.\n- Alte entități, temperaturile din camere sau adresa exactă.\n\nUrmează un cod pe care îl scrii pe pagina Creavision. Integrarea nu îți vede niciodată parola.",
+        "description": "**Se trimit cam la fiecare 15 minute**\n- Mediile pe 15 minute ale puterii bateriei, soarelui, casei și rețelei. Puterea casei arată și când este cineva acasă.\n- Pentru fiecare dispozitiv ales: priză sau climă, puterea, minutele de funcționare și energia.\n- Mărimile și nivelurile scrise de tine.\n- Locul casei, rotunjit la aproximativ 5 km, pentru prognoză.\n\n**Se trimit în fiecare minut, cât comutatorul de mai jos este pornit**\n- Procentul bateriei și puterea bateriei, soarelui, casei, rețelei și a fiecărui dispozitiv ales, și nivelul păstrat.\n- Puterea casei pe minute arată mai mult: și când pornește un fierbător sau un cuptor. Creavision păstrează minutele 7 zile.\n\n**Nu se trimit niciodată**\n- Numele entităților, camerelor sau dispozitivelor.\n- Alte entități, temperaturile din camere sau adresa exactă.\n\nUrmează un cod pe care îl scrii pe pagina Creavision. Integrarea nu îți vede niciodată parola.",
+        "data": {
+          "live_values": "Trimite valorile live în fiecare minut"
+        },
         "sections": {
           "more": {
             "name": "Alt server",
@@ -127,6 +130,7 @@
           "readings": "Citirile",
           "house": "Casa",
           "devices": "Dispozitivele",
+          "live": "Valorile live",
           "connect": "Conectează un cont",
           "disconnect": "Deconectează contul",
           "without": "Continuă fără cont"
@@ -204,9 +208,19 @@
           "other_control": "Opțional. Dacă și altă automatizare comandă acest dispozitiv, alege comutatorul ei. Cât e pornit, Creavision nu se atinge de dispozitiv."
         }
       },
+      "live": {
+        "title": "Valorile live",
+        "description": "Cu acest comutator pornit, pagina ta din contul Creavision arată casa așa cum este acum. O dată pe minut se trimit la serverul Creavision:\n- Procentul bateriei și puterea bateriei, soarelui, casei, rețelei și a fiecărui dispozitiv ales, și nivelul păstrat.\n\nPuterea casei pe minute arată mai mult decât mediile pe 15 minute: nu doar că este cineva acasă, ci și când pornește un fierbător sau un cuptor. Creavision păstrează minutele 7 zile. Cu comutatorul oprit se trimit doar mediile pe 15 minute.",
+        "data": {
+          "live_values": "Trimite valorile live în fiecare minut"
+        }
+      },
       "connect": {
         "title": "Conectează contul Creavision",
-        "description": "**Se trimit cam la fiecare 3 ore**\n- Mediile pe 15 minute ale puterii bateriei, soarelui, casei și rețelei. Puterea casei arată și când este cineva acasă.\n- Pentru fiecare dispozitiv ales: priză sau climă, puterea, minutele de funcționare și energia.\n- Mărimile și nivelurile scrise de tine.\n- Locul casei, rotunjit la aproximativ 5 km, pentru prognoză.\n\n**Nu se trimit niciodată**\n- Numele entităților, camerelor sau dispozitivelor.\n- Alte entități, temperaturile din camere sau adresa exactă.\n\nUrmează un cod pe care îl scrii pe pagina Creavision. Integrarea nu îți vede niciodată parola.",
+        "description": "**Se trimit cam la fiecare 15 minute**\n- Mediile pe 15 minute ale puterii bateriei, soarelui, casei și rețelei. Puterea casei arată și când este cineva acasă.\n- Pentru fiecare dispozitiv ales: priză sau climă, puterea, minutele de funcționare și energia.\n- Mărimile și nivelurile scrise de tine.\n- Locul casei, rotunjit la aproximativ 5 km, pentru prognoză.\n\n**Se trimit în fiecare minut, cât comutatorul de mai jos este pornit**\n- Procentul bateriei și puterea bateriei, soarelui, casei, rețelei și a fiecărui dispozitiv ales, și nivelul păstrat.\n- Puterea casei pe minute arată mai mult: și când pornește un fierbător sau un cuptor. Creavision păstrează minutele 7 zile.\n\n**Nu se trimit niciodată**\n- Numele entităților, camerelor sau dispozitivelor.\n- Alte entități, temperaturile din camere sau adresa exactă.\n\nUrmează un cod pe care îl scrii pe pagina Creavision. Integrarea nu îți vede niciodată parola.",
+        "data": {
+          "live_values": "Trimite valorile live în fiecare minut"
+        },
         "sections": {
           "more": {
             "name": "Alt server",
@@ -400,6 +414,20 @@
     "plan_ended": {
       "title": "Planul tău solar s-a terminat",
       "description": "Prizele și aparatele de climă sunt acum doar privite, iar vederea Energie arată doar ziua de azi. **Un boiler pe o priză care a fost comandată rămâne oprit până îl pornești.** Nu s-a șters nimic. Planul poate fi luat din nou pe pagina casei tale din aplicația Creavision."
+    },
+    "live_values": {
+      "title": "Nou: valori live în contul tău Creavision",
+      "fix_flow": {
+        "step": {
+          "choose": {
+            "title": "Nou: valori live în contul tău Creavision",
+            "description": "Cu acest comutator pornit, pagina ta din contul Creavision arată casa așa cum este acum. O dată pe minut se trimit la serverul Creavision:\n- Procentul bateriei și puterea bateriei, soarelui, casei, rețelei și a fiecărui dispozitiv ales, și nivelul păstrat.\n\nPuterea casei pe minute arată mai mult decât mediile pe 15 minute: nu doar că este cineva acasă, ci și când pornește un fierbător sau un cuptor. Creavision păstrează minutele 7 zile. Cu comutatorul oprit se trimit doar mediile pe 15 minute.\n\nPoți schimba oricând la Configurare, Valorile live.",
+            "data": {
+              "live_values": "Trimite valorile live în fiecare minut"
+            }
+          }
+        }
+      }
     }
   }
 }
