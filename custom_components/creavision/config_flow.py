@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from asyncio import Task, sleep
 from collections.abc import Mapping
+import logging
 import re
 import time as clock
 from typing import Any
@@ -65,6 +66,8 @@ from .hub import read
 from .link import async_end
 from .rules import ABOVE_UPS
 from .words import describe
+
+_LOGGER = logging.getLogger(__name__)
 
 READINGS = {
     BATTERY_LEVEL: ("battery", True),
@@ -285,10 +288,11 @@ class Account:
         try:
             answer = await client.ask(async_get_clientsession(self.hass), self._server, None)
         except client.Refused as no:
-            known = {"too_old": "too_old", "slow_down": "slow_down"}
-            return {"base": known.get(no.code, "no_answer")}
-        except client.ServerError:
-            return {"base": "no_answer"}
+            _LOGGER.warning("The account server refused the connection: %s", str(no)[:60])
+            return {"base": no.code if no.code in ("too_old", "slow_down") else "no_answer"}
+        except client.ServerError as err:
+            _LOGGER.warning("The account server could not be asked: %s", err)
+            return {"base": err.code}
         code, link = str(answer.get("code")), str(answer.get("link"))
         page = re.fullmatch(r"(https://[^/]+)/[A-Za-z0-9/_-]*", link)
         if (

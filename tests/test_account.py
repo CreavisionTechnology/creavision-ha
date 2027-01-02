@@ -6,6 +6,12 @@ from http import HTTPStatus
 import json
 from unittest.mock import patch
 
+from aiohttp import (
+    ClientConnectorCertificateError,
+    ClientConnectorDNSError,
+    ClientConnectorError,
+    ServerDisconnectedError,
+)
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
@@ -390,6 +396,28 @@ async def test_connecting_again(hass, ready, clock, connected, server):
     await hass.async_block_till_done()
     await clock.go(20)
     assert server.call_count == 1
+
+
+@pytest.mark.parametrize(
+    ("problem", "said"),
+    [
+        (ClientConnectorDNSError(None, OSError()), "no_name"),
+        (ClientConnectorError(None, OSError()), "no_way"),
+        (TimeoutError(), "no_way"),
+        (ClientConnectorCertificateError(None, OSError()), "no_answer"),
+        (ServerDisconnectedError(), "no_answer"),
+    ],
+)
+async def test_the_setup_says_why_it_did_not_connect(hass, ready, clock, entry, server, caplog, problem, said):
+    show(hass)
+    await start(hass, entry)
+    flow = hass.config_entries.options
+    step = await flow.async_init(entry.entry_id)
+    step = await flow.async_configure(step["flow_id"], {"next_step_id": "connect"})
+    server.post(CONNECTION, exc=problem)
+    step = await flow.async_configure(step["flow_id"], {"more": {}})
+    assert step["errors"] == {"base": said}
+    assert type(problem).__name__ in caplog.text
 
 
 async def test_a_key_for_another_address_is_not_taken(hass, ready, clock, entry, server):

@@ -7,7 +7,7 @@ import json
 import re
 from typing import Any
 
-from aiohttp import ClientError, ClientSession
+from aiohttp import ClientConnectorDNSError, ClientConnectorError, ClientError, ClientSession, ClientSSLError
 
 from .const import VERSION
 
@@ -20,6 +20,8 @@ MOST_BYTES = 256 * 1024
 
 class ServerError(Exception):
     """No usable answer: try again later."""
+
+    code = "no_answer"
 
 
 class Refused(ServerError):
@@ -37,6 +39,15 @@ def is_ours(address: str) -> bool:
     return OURS.fullmatch(address) is not None
 
 
+def _why(err: Exception) -> str:
+    """What stood in the way, as far as the home can tell."""
+    if isinstance(err, ClientConnectorDNSError):
+        return "no_name"
+    if isinstance(err, TimeoutError) or (isinstance(err, ClientConnectorError) and not isinstance(err, ClientSSLError)):
+        return "no_way"
+    return "no_answer"
+
+
 async def _send(session: ClientSession, method: str, url: str, key: str | None, body: dict | None) -> Any:
     headers = {"Authorization": f"Bearer {key}"} if key else {}
     try:
@@ -50,7 +61,9 @@ async def _send(session: ClientSession, method: str, url: str, key: str | None, 
                 raw += more
             status, retry = answer.status, answer.headers.get("Retry-After", "")
     except (ClientError, TimeoutError, OSError) as err:
-        raise ServerError(f"no answer ({type(err).__name__})") from err
+        problem = ServerError(f"no answer ({type(err).__name__})")
+        problem.code = _why(err)
+        raise problem from err
     if status == 204:
         return None
     try:
