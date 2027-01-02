@@ -122,7 +122,7 @@ You can use these in your own dashboards and automations.
 
 ## With a Creavision account
 
-This is optional, and the server for it is not open yet: until it is, choose *Go on without one*.
+This is optional. Without an account, choose *Go on without one*.
 
 An account brings a plan for the coming days: how full to keep the battery, hour by hour, made from the weather forecast
 and from what your own roof produces. The plan takes the place of the cautious level. Devices still never take the
