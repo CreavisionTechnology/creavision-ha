@@ -88,11 +88,14 @@ taken off the battery in its reckoning, until midnight.
 ### If you sell to the grid
 
 Say so under *Configure, Your house*. It needs your grid power among the readings. A device then also starts when what
-would be sold has covered its power for 2 minutes, whatever the level to keep. It stays on for at least 5 minutes, and
-stops when the sun no longer carries it for a minute.
+would be sold has covered its power for 2 minutes, whatever the level to keep. It stays on for at least 5 minutes. Then
+it stops when the sun no longer carries it for a minute, unless the battery is above the level to keep.
 
 - **Battery first:** the battery charges as fast as before, and the devices take the rest.
 - **Devices first:** they also take what would charge the battery, but nothing out of it.
+
+No more counts as sold than the sun gives beyond what the house uses, so a wrong grid reading cannot empty the battery.
+The solar power among the readings must therefore be all of your panels, also those on a second inverter.
 
 Full batteries hide no sun in such a home, so nothing is tried there.
 

@@ -151,3 +151,35 @@ def test_days_with_clouds(heaters_first):
             assert not (home.level <= 30 and any(home.on(h) for h in home.heaters))
         assert home.changes <= 8 * 6
         assert home.bought < 300  # Wh
+
+
+@pytest.mark.parametrize("heaters_first", [False, True])
+def test_a_stuck_grid_meter_does_not_empty_the_battery(heaters_first):
+    w = Watcher(House(10, 30, 80, 8000, sells=True, heaters_first=heaters_first), [BOILER])
+    w.controlled = {"boiler"}
+    ran = 0
+    for i in range(3 * 360):
+        real = 2000.0 if w.running("boiler") else 0.0
+        used = 400 + real
+        sun = 7000.0 if i < 360 else 0.0
+        battery = min(sun - used, 2500.0)
+        w.step(1000 + i * 10, NOON, "day", Readings(sun, used, battery, -4000.0, 75.0), {"boiler": real})
+        ran += w.running("boiler") and i >= 360 + 30
+    assert not ran
+
+
+@pytest.mark.parametrize("heaters_first", [False, True])
+def test_a_grid_reading_the_wrong_way_round_starts_nothing(heaters_first):
+    w = Watcher(House(10, 30, 80, 8000, sells=True, heaters_first=heaters_first), [BOILER])
+    w.controlled = {"boiler"}
+    for i in range(360):
+        w.step(1000 + i * 10, NOON, "day", Readings(0.0, 3400.0, 0.0, -3400.0, 75.0), {"boiler": 0.0})
+        assert not w.running("boiler")
+
+
+def test_a_home_that_exports_but_does_not_say_so_is_reckoned_as_before():
+    w = Watcher(House(10, 30, 30, 8000), [BOILER])
+    for i in range(360):
+        w.step(1000 + i * 10, NOON, "day", Readings(6000.0, 400.0, 2500.0, -3100.0, 75.0), {"boiler": 0.0})
+    assert w.running("boiler")
+    assert w.debt > 15  # 2 kW for an hour out of 10 kWh

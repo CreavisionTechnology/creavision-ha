@@ -285,6 +285,7 @@ class Watcher:
             left += r.battery
         if not self.house.heaters_first:  # with nothing left to sell, a heater slows the battery down
             left -= max(group.charge - max(r.battery, 0), 0)
+        left = min(left, r.solar - r.house)  # never more than the sun gives, whatever the meter says
         group.average(now, left + group.real)
         spare = group.surplus - sum(self._takes(now, group, h, drawn) for h in running)
         group.short_since = (group.short_since or now) if running and spare < -BUYING_W else None
@@ -298,8 +299,8 @@ class Watcher:
             return  # a full battery hides sun that would have covered it
         would = sum(h.power_w for h in group.heaters if self._runs[h.key].running)
         more = would - group.real
-        if more > 0:  # what is sold now would have gone into them first
-            more = max(more + min(r.grid, 0), 0)
+        if more > 0 and self.house.sells:  # what is sold now would have gone into them first
+            more = max(more - max(min(-r.grid, r.solar - r.house), 0), 0)
         self.debt = max(0.0, self.debt + more * dt / 3.6e6 / self.house.battery_kwh * 100)
 
     def _full(self, now: float, r: Readings) -> bool:
