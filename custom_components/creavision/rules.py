@@ -8,6 +8,7 @@ are decided apart, so that what a watched device would do never holds back a con
 
 from __future__ import annotations
 
+from collections import deque
 from dataclasses import dataclass, field
 from datetime import time
 
@@ -28,6 +29,9 @@ TRY_S = 120  # a heater tried for hidden sun gets this long before the battery m
 QUIET_W = 50  # less than this is no real power, only noise
 NOISE_W = 50
 LEVEL_ESTIMATE_S = 6 * 3600
+AVERAGE_S = 60  # what is left to sell is averaged over this long
+SURPLUS_S = 120  # and must cover a heater for this long
+SELLING_MIN_RUN_S = 300  # in a home that sells, a cloud does not end a run sooner
 
 OFF = "off"
 RUN = "would_run"
@@ -44,6 +48,8 @@ class House:
     cautious_level: float
     inverter_w: float
     charge_limit_v: float | None = None
+    sells: bool = False  # what is left goes to the grid, so no sun is hidden
+    heaters_first: bool = False  # in a home that sells: heaters come before the battery
 
 
 @dataclass
@@ -104,6 +110,7 @@ class _Run:
     since: float = float("-inf")
     wait_until: float = float("-inf")
     wait: float = FIRST_WAIT_S
+    covered_since: float | None = None  # what would be sold covers it since then
 
 
 @dataclass
@@ -116,6 +123,22 @@ class _Group:
     heaters: list[Heater] = field(default_factory=list)
     level: float | None = None
     real: float = 0  # what they really take now, in watts
+    surplus: float = 0  # what would be sold without them, averaged, in watts
+    short_since: float | None = None  # the surplus does not cover the running ones since then
+    charge: float = 0  # how fast the battery charged while there was still something to sell
+    _seen: deque[tuple[float, float]] = field(default_factory=deque)
+
+    def average(self, now: float, watts: float) -> None:
+        """Take one more value of the surplus."""
+        self._seen.append((now, watts))
+        while now - self._seen[0][0] >= AVERAGE_S:
+            self._seen.popleft()
+        self.surplus = sum(w for _, w in self._seen) / len(self._seen)
+
+    def forget(self) -> None:
+        """Start the surplus anew, after a gap in the readings."""
+        self._seen.clear()
+        self.surplus, self.short_since = 0, None
 
 
 def grid_from_rest(solar: float, house: float, battery: float) -> float:
@@ -210,6 +233,7 @@ class Watcher:
             self.full = False
             for group in self._groups:
                 group.buying_since = None
+                group.forget()
                 self._all_off(now, group, "missing")
             return self.decisions
 
@@ -221,8 +245,9 @@ class Watcher:
             group.real = sum(drawn.get(h.key, 0) for h in ours)
             group.buying_since = (group.buying_since or now) if r.grid > BUYING_W else None
             group.level = self.level
+            self._follow_surplus(now, r, group, drawn)
             if not group.controlled:
-                self._count_debt(dt, group)
+                self._count_debt(dt, group, r)
                 group.level = None if self.level is None else self.level - self.debt
             if group.level is not None and group.level <= self.house.ups_level:
                 self._all_off(now, group, "ups")
@@ -243,15 +268,43 @@ class Watcher:
                 gained = r.battery * dt / 3.6e6 / self.house.battery_kwh * 100
                 self.level = min(100.0, max(0.0, self.level + gained))
 
-    def _count_debt(self, dt: float, group: _Group) -> None:
+    def _takes(self, now: float, group: _Group, h: Heater, drawn: dict[str, float]) -> float:
+        """What a running heater is counted with. One that has settled takes what it takes: a hot boiler nothing."""
+        settled = group.controlled and now - self._runs[h.key].since >= TRY_S
+        return drawn.get(h.key, 0) if settled else h.power_w
+
+    def _follow_surplus(self, now: float, r: Readings, group: _Group, drawn: dict[str, float]) -> None:
+        """Work out what would be sold if these heaters were off, and whether it covers the running ones."""
+        if not self.house.sells:
+            return
+        running = [h for h in group.heaters if self._runs[h.key].running]
+        if not (group.controlled and running) or r.grid < -QUIET_W:
+            group.charge = max(r.battery, 0)
+        left = -r.grid
+        if self.house.heaters_first or r.battery < 0:
+            left += r.battery
+        if not self.house.heaters_first:  # with nothing left to sell, a heater slows the battery down
+            left -= max(group.charge - max(r.battery, 0), 0)
+        group.average(now, left + group.real)
+        spare = group.surplus - sum(self._takes(now, group, h, drawn) for h in running)
+        group.short_since = (group.short_since or now) if running and spare < -BUYING_W else None
+        for h in group.heaters:
+            run = self._runs[h.key]
+            covered = not run.running and spare >= h.power_w
+            run.covered_since = (run.covered_since or now) if covered else None
+
+    def _count_debt(self, dt: float, group: _Group, r: Readings) -> None:
         if self.level is None or self.level >= FULL_LEVEL:
             return  # a full battery hides sun that would have covered it
         would = sum(h.power_w for h in group.heaters if self._runs[h.key].running)
-        self.debt = max(0.0, self.debt + (would - group.real) * dt / 3.6e6 / self.house.battery_kwh * 100)
+        more = would - group.real
+        if more > 0:  # what is sold now would have gone into them first
+            more = max(more + min(r.grid, 0), 0)
+        self.debt = max(0.0, self.debt + more * dt / 3.6e6 / self.house.battery_kwh * 100)
 
     def _full(self, now: float, r: Readings) -> bool:
         """Whether the battery takes no more, so the inverter may be hiding sun."""
-        if r.solar < QUIET_W or r.battery < -QUIET_W or r.grid > BUYING_W:
+        if self.house.sells or r.solar < QUIET_W or r.battery < -QUIET_W or r.grid > BUYING_W:
             return False
         if self.level is not None and self.level >= FULL_LEVEL:
             return True
@@ -295,39 +348,39 @@ class Watcher:
                     self._end(now, group, h, "sun")
         buying = group.buying_since is not None and now - group.buying_since >= BUYING_S
         low = (group.level is None or group.level <= self.keep) and not full
+        if self.house.sells:  # what would be sold carries them, also under the level to keep
+            low = low and group.short_since is not None and now - group.short_since >= BUYING_S
         if not buying and not low:
             return
         for h in reversed(group.heaters):  # the least important first, one at a time
             run = self._runs[h.key]
             if not run.running or h.key in self.forced:
                 continue
+            if self.house.sells and now - run.since < SELLING_MIN_RUN_S:
+                return
             if low and not buying:
                 if h.climate and now - run.since < CLIMATE_MIN_RUN_S:
                     continue
                 if run.tried:
                     continue  # the inverter needs a moment to bring the hidden sun
-            self._end(now, group, h, "buying" if buying else "keep")
+            self._end(now, group, h, "buying" if buying else "sun" if self.house.sells else "keep")
             group.buying_since = now if buying else None
+            group.short_since = None
             return
 
     def _start(self, now: float, at: time, r: Readings, group: _Group, full: bool, drawn: dict[str, float]) -> None:
         level = group.level
-
-        def takes(h: Heater) -> float:
-            """What a running heater is counted with. One that has settled takes what it takes: a hot boiler nothing."""
-            settled = group.controlled and now - self._runs[h.key].since >= TRY_S
-            return drawn.get(h.key, 0) if settled else h.power_w
-
         running = [h for h in group.heaters if self._runs[h.key].running]
         # what the sun has left for heaters: what charges the battery, plus what they really take already
         sun = r.battery + group.real - max(r.grid, 0)
-        left = sun - sum(takes(h) for h in running)
+        left = sun - sum(self._takes(now, group, h, drawn) for h in running)
         load = r.house - group.real + sum(h.power_w for h in running)
         for h in group.heaters:
             run = self._runs[h.key]
             if run.running:
                 hidden = run.tried or (full and (level is None or level <= self.keep))
-                reason = "now" if h.key in self.forced else "full" if hidden else "spare"
+                sold = self.house.sells and (level is None or level <= self.keep)
+                reason = "now" if h.key in self.forced else "full" if hidden else "surplus" if sold else "spare"
                 state = ON if group.controlled else TRY if hidden else RUN
                 self.decisions[h.key] = Decision(state, reason)
                 continue
@@ -342,6 +395,8 @@ class Watcher:
             run.tried = group.controlled and state == TRY
             run.asked = reason == "now"
             group.last_change = now
+            for other in group.heaters:  # the next one waits until this one shows
+                self._runs[other.key].covered_since = None
             self.decisions[h.key] = Decision(ON if group.controlled else state, reason)
             left -= h.power_w
             load += h.power_w
@@ -376,10 +431,13 @@ class Watcher:
         spare = 0.0 if level is None else (level - self.keep) / 100 * self.house.battery_kwh * 1000
         if spare >= START_SPARE_H * h.power_w and left >= SUN_SHARE * h.power_w:
             return (OFF, "wait") if waiting else (RUN, "spare")
+        since = self._runs[h.key].covered_since
+        if since is not None and now - since >= SURPLUS_S:
+            return (OFF, "wait") if waiting else (RUN, "surplus")
         if full:
             return (OFF, "wait") if waiting else (TRY, "full")
         if level is None:
             return OFF, "level"
         if spare < START_SPARE_H * h.power_w:
-            return OFF, "keep"
+            return OFF, "sun" if self.house.sells else "keep"
         return OFF, "next" if sun >= SUN_SHARE * h.power_w else "sun"

@@ -38,15 +38,18 @@ from .const import (
     ENTITY,
     GRID_INVERTED,
     GRID_POWER,
+    HEATERS_FIRST,
     HOURS_FROM,
     HOURS_TO,
     HOUSE_POWER,
     INVERTER_W,
     KEY,
+    NOT_SOLD,
     POWER_ENTITY,
     POWER_W,
     SOLAR_POWER,
     STEP_SECONDS,
+    SURPLUS,
     UPS_LEVEL,
 )
 from .control import Control
@@ -158,8 +161,17 @@ class Hub:
         self.options = dict(entry.options)
         o = self.options
         self.devices: list[dict] = o.get(DEVICES, [])
+        surplus = o.get(SURPLUS, NOT_SOLD) if o.get(GRID_POWER) else NOT_SOLD  # only a meter tells what is sold
         self.watcher = Watcher(
-            House(o[BATTERY_KWH], o[UPS_LEVEL], o[CAUTIOUS_LEVEL], o[INVERTER_W], o.get(CHARGE_LIMIT)),
+            House(
+                o[BATTERY_KWH],
+                o[UPS_LEVEL],
+                o[CAUTIOUS_LEVEL],
+                o[INVERTER_W],
+                o.get(CHARGE_LIMIT),
+                sells=surplus != NOT_SOLD,
+                heaters_first=surplus == HEATERS_FIRST,
+            ),
             [Heater(d[KEY], d[POWER_W], d[ENTITY].startswith("climate."), _hours(d)) for d in self.devices],
         )
         self.link = Link(hass, entry)

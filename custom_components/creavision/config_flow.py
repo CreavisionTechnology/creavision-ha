@@ -28,6 +28,7 @@ from . import client
 from .const import (
     ACCOUNT_KEY,
     ADDRESS,
+    BATTERY_FIRST,
     BATTERY_INVERTED,
     BATTERY_KWH,
     BATTERY_LEVEL,
@@ -44,6 +45,7 @@ from .const import (
     ENTITY,
     GRID_INVERTED,
     GRID_POWER,
+    HEATERS_FIRST,
     HOURS_FROM,
     HOURS_TO,
     HOUSE_POWER,
@@ -51,6 +53,7 @@ from .const import (
     KEY,
     MAX_DEVICES,
     NAME,
+    NOT_SOLD,
     OTHER,
     PANELS_KW,
     POWER_ENTITY,
@@ -58,6 +61,7 @@ from .const import (
     SERVER,
     SOLAR_POWER,
     STAYS_ON,
+    SURPLUS,
     TARGET,
     UPS_LEVEL,
 )
@@ -110,6 +114,9 @@ HOUSE_SCHEMA = vol.Schema(
         vol.Required(CAUTIOUS_LEVEL, default=80): _number(5, 100, 1, PERCENTAGE),
         vol.Required(INVERTER_W): _number(300, 100000, 100, UnitOfPower.WATT),
         vol.Required(PANELS_KW): _number(0.1, 200, 0.1, UnitOfPower.KILO_WATT),
+        vol.Required(SURPLUS, default=NOT_SOLD): sel.SelectSelector(
+            sel.SelectSelectorConfig(options=[NOT_SOLD, BATTERY_FIRST, HEATERS_FIRST], translation_key="surplus")
+        ),
     }
 )
 
@@ -172,6 +179,8 @@ class Steps:
         if user_input is not None:
             if user_input[CAUTIOUS_LEVEL] < user_input[UPS_LEVEL] + ABOVE_UPS:
                 errors[CAUTIOUS_LEVEL] = "cautious_too_low"
+            elif user_input[SURPLUS] != NOT_SOLD and not self.settings.get(GRID_POWER):
+                errors[SURPLUS] = "grid_needed"
             else:
                 self.settings.update(user_input)
                 return await self._after_house()

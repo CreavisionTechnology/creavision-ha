@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 DOMAIN = "creavision"
-VERSION = "0.3.1"
+VERSION = "0.4.0"
 
 STEP_SECONDS = 10
 ENERGY_WRITE_SECONDS = 60
@@ -28,6 +28,10 @@ UPS_LEVEL = "ups_level"
 CAUTIOUS_LEVEL = "cautious_level"
 INVERTER_W = "inverter_w"
 PANELS_KW = "panels_kw"
+SURPLUS = "surplus"  # what becomes of the sun that is left: one of the three below
+NOT_SOLD = "not_sold"
+BATTERY_FIRST = "battery_first"
+HEATERS_FIRST = "heaters_first"
 
 # Devices
 DEVICES = "devices"

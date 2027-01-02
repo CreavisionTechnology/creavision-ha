@@ -42,6 +42,23 @@ jobs:
       - run: node --check custom_components/creavision/frontend/solar.js
       - run: python -m pytest -q
 
+  plugs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: pip install esphome==2026.12.3
+      - name: Build each plug file, with made-up passwords
+        run: |
+          cp plugs/*.yaml "$RUNNER_TEMP" && cd "$RUNNER_TEMP"
+          printf 'wifi_ssid: example\nwifi_password: example-example\nplug_ota_password: example\nplug_api_key: "%s"\n' "$(openssl rand -base64 32)" > secrets.yaml
+          for file in *.yaml; do [ "$file" = secrets.yaml ] || esphome compile "$file"; done
+
   home-assistant:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
