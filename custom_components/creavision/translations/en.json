@@ -37,11 +37,13 @@
           "ups_level": "UPS level",
           "cautious_level": "Cautious level",
           "inverter_w": "Inverter power",
-          "panels_kw": "Size of the solar panels"
+          "panels_kw": "Size of the solar panels",
+          "surplus": "Sun that is left over"
         },
         "data_description": {
           "ups_level": "What you always keep for a power cut.",
-          "cautious_level": "Heaters run only while the battery is above this, when there is no plan from the account."
+          "cautious_level": "Heaters run only while the battery is above this, when there is no plan from the account.",
+          "surplus": "Choose \"sold\" if what you do not use goes to the grid. A device then starts when what would be sold covers it, and it needs your grid power among the readings. \"Devices first\" also lets them take what would charge the battery."
         }
       },
       "devices": {
@@ -98,6 +100,7 @@
     "error": {
       "battery_power_missing": "Choose the battery power, or the charging current together with the voltage.",
       "cautious_too_low": "It must be at least 5 points above the UPS level.",
+      "grid_needed": "Selling needs the grid power. Go back and choose it among the readings.",
       "too_many_devices": "Up to four devices.",
       "hours_incomplete": "Fill in both hours or none.",
       "not_ours": "This is not a Creavision address.",
@@ -165,11 +168,13 @@
           "ups_level": "UPS level",
           "cautious_level": "Cautious level",
           "inverter_w": "Inverter power",
-          "panels_kw": "Size of the solar panels"
+          "panels_kw": "Size of the solar panels",
+          "surplus": "Sun that is left over"
         },
         "data_description": {
           "ups_level": "What you always keep for a power cut.",
-          "cautious_level": "Heaters run only while the battery is above this, when there is no plan from the account."
+          "cautious_level": "Heaters run only while the battery is above this, when there is no plan from the account.",
+          "surplus": "Choose \"sold\" if what you do not use goes to the grid. A device then starts when what would be sold covers it, and it needs your grid power among the readings. \"Devices first\" also lets them take what would charge the battery."
         }
       },
       "devices": {
@@ -222,6 +227,7 @@
     "error": {
       "battery_power_missing": "Choose the battery power, or the charging current together with the voltage.",
       "cautious_too_low": "It must be at least 5 points above the UPS level.",
+      "grid_needed": "Selling needs the grid power. Go back and choose it among the readings.",
       "too_many_devices": "Up to four devices.",
       "hours_incomplete": "Fill in both hours or none.",
       "not_ours": "This is not a Creavision address.",
@@ -243,6 +249,13 @@
     }
   },
   "selector": {
+    "surplus": {
+      "options": {
+        "not_sold": "Not sold: nothing goes to the grid",
+        "battery_first": "Sold: battery first, then the devices",
+        "heaters_first": "Sold: devices first, then the battery"
+      }
+    },
     "climate_mode": {
       "options": {
         "heat": "Heating",

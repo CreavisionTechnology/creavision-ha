@@ -37,11 +37,13 @@
           "ups_level": "Nivelul UPS",
           "cautious_level": "Nivelul prudent",
           "inverter_w": "Puterea invertorului",
-          "panels_kw": "Puterea panourilor solare"
+          "panels_kw": "Puterea panourilor solare",
+          "surplus": "Soarele care rămâne"
         },
         "data_description": {
           "ups_level": "Ce păstrezi mereu pentru o pană de curent.",
-          "cautious_level": "Când nu e un plan de la cont, încălzirea merge doar cât bateria e peste acest nivel."
+          "cautious_level": "Când nu e un plan de la cont, încălzirea merge doar cât bateria e peste acest nivel.",
+          "surplus": "Alege „vândut” dacă ce nu folosești merge în rețea. Un dispozitiv pornește atunci când ce s-ar vinde îi acoperă puterea, și are nevoie de puterea din rețea printre citiri. „Întâi dispozitivele” le lasă să ia și ce ar încărca bateria."
         }
       },
       "devices": {
@@ -98,6 +100,7 @@
     "error": {
       "battery_power_missing": "Alege puterea bateriei, sau curentul de încărcare împreună cu tensiunea.",
       "cautious_too_low": "Trebuie să fie cu cel puțin 5 puncte peste nivelul UPS.",
+      "grid_needed": "Pentru vânzare e nevoie de puterea din rețea. Întoarce-te și alege-o la citiri.",
       "too_many_devices": "Cel mult patru dispozitive.",
       "hours_incomplete": "Completează ambele ore sau niciuna.",
       "not_ours": "Aceasta nu este o adresă Creavision.",
@@ -165,11 +168,13 @@
           "ups_level": "Nivelul UPS",
           "cautious_level": "Nivelul prudent",
           "inverter_w": "Puterea invertorului",
-          "panels_kw": "Puterea panourilor solare"
+          "panels_kw": "Puterea panourilor solare",
+          "surplus": "Soarele care rămâne"
         },
         "data_description": {
           "ups_level": "Ce păstrezi mereu pentru o pană de curent.",
-          "cautious_level": "Când nu e un plan de la cont, încălzirea merge doar cât bateria e peste acest nivel."
+          "cautious_level": "Când nu e un plan de la cont, încălzirea merge doar cât bateria e peste acest nivel.",
+          "surplus": "Alege „vândut” dacă ce nu folosești merge în rețea. Un dispozitiv pornește atunci când ce s-ar vinde îi acoperă puterea, și are nevoie de puterea din rețea printre citiri. „Întâi dispozitivele” le lasă să ia și ce ar încărca bateria."
         }
       },
       "devices": {
@@ -222,6 +227,7 @@
     "error": {
       "battery_power_missing": "Alege puterea bateriei, sau curentul de încărcare împreună cu tensiunea.",
       "cautious_too_low": "Trebuie să fie cu cel puțin 5 puncte peste nivelul UPS.",
+      "grid_needed": "Pentru vânzare e nevoie de puterea din rețea. Întoarce-te și alege-o la citiri.",
       "too_many_devices": "Cel mult patru dispozitive.",
       "hours_incomplete": "Completează ambele ore sau niciuna.",
       "not_ours": "Aceasta nu este o adresă Creavision.",
@@ -243,6 +249,13 @@
     }
   },
   "selector": {
+    "surplus": {
+      "options": {
+        "not_sold": "Nevândut: nimic nu merge în rețea",
+        "battery_first": "Vândut: întâi bateria, apoi dispozitivele",
+        "heaters_first": "Vândut: întâi dispozitivele, apoi bateria"
+      }
+    },
     "climate_mode": {
       "options": {
         "heat": "Încălzire",

@@ -62,6 +62,7 @@ You can also copy `custom_components/creavision` into the `custom_components` fo
 | Battery power, or the charging current with the voltage | needed |
 | Grid power | optional; without it, it is worked out from the others |
 | Battery size, UPS level, cautious level, inverter power, size of the panels | needed |
+| Whether the sun that is left is sold to the grid | "not sold", unless you change it |
 | Up to four plugs or climate devices, the most important first | optional |
 | For a plug without an off timer: a tick that you know what happens at a crash | needed before it is controlled |
 | The switch of another automation that controls the same device | optional; while it is on, the device is left alone |
@@ -84,6 +85,20 @@ It stops at the level to keep, or after a minute of buying, and always at the UP
 then a device is tried for 2 minutes, a climate device for 10. What a device that is only watched would have used is
 taken off the battery in its reckoning, until midnight.
 
+### If you sell to the grid
+
+Say so under *Configure, Your house*. It needs your grid power among the readings. A device then also starts when what
+would be sold has covered its power for 2 minutes, whatever the level to keep. It stays on for at least 5 minutes. Then
+it stops when the sun no longer carries it for a minute, unless the battery is above the level to keep.
+
+- **Battery first:** the battery charges as fast as before, and the devices take the rest.
+- **Devices first:** they also take what would charge the battery, but nothing out of it.
+
+No more counts as sold than the sun gives beyond what the house uses, so a wrong grid reading cannot empty the battery.
+The solar power among the readings must therefore be all of your panels, also those on a second inverter.
+
+Full batteries hide no sun in such a home, so nothing is tried there.
+
 The energy numbers begin when you set it up. They are counted from the power readings, so they differ a little from a
 meter.
 
@@ -104,7 +119,8 @@ With the solar plan, each device has a switch *may be controlled* on the page of
 **When Home Assistant stops properly,** it first switches off what it switched on and sets climate devices back.
 **When it crashes or loses power,** a plug stays as it is until Home Assistant is back, and the heater runs on its own
 thermostat. Then everything is put right. A plug that goes off by itself is safer: if it has a button named
-*On for 5 minutes*, that button is used and pressed again every 2 minutes.
+*On for 5 minutes*, that button is used and pressed again every 2 minutes. [plugs](plugs/README.md) has a file that
+gives an Athom plug this button.
 
 **When the plan ends,** it goes back to watching. Home Assistant tells you 7 days before. A boiler on a plug that was
 controlled then **stays off until you switch it on**. Nothing is deleted, and Home Assistant goes on storing the history.

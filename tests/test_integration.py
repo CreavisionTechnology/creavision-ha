@@ -39,6 +39,8 @@ async def test_set_up_from_the_first_step_to_the_last(hass, ready, clock):
     assert step["step_id"] == "house"
     step = await flow.async_configure(step["flow_id"], {**HOUSE, "cautious_level": 32})
     assert step["errors"] == {"cautious_level": "cautious_too_low"}
+    step = await flow.async_configure(step["flow_id"], {**HOUSE, "surplus": "battery_first"})
+    assert step["errors"] == {"surplus": "grid_needed"}
     step = await flow.async_configure(step["flow_id"], HOUSE)
     assert step["step_id"] == "devices"
     step = await flow.async_configure(step["flow_id"], {"devices": [f"switch.example_{i}" for i in range(5)]})
@@ -63,6 +65,21 @@ async def test_set_up_from_the_first_step_to_the_last(hass, ready, clock):
     assert step["result"].state is ConfigEntryState.LOADED
     again = await flow.async_init("creavision", context={"source": "user"})
     assert again["reason"] == "single_instance_allowed"
+
+
+@pytest.mark.parametrize(
+    ("surplus", "wish"), [("not_sold", "off"), ("battery_first", "off"), ("heaters_first", "would_run")]
+)
+async def test_a_home_that_sells(hass, ready, clock, entry, surplus, wish):
+    show(hass, sun=3400, battery=2000, level=50)
+    watts = {"unit_of_measurement": "W", "device_class": "power"}
+    hass.states.async_set("sensor.example_grid", -1000, watts)
+    entry.add_to_hass(hass)
+    more = {"grid_power": "sensor.example_grid", "surplus": surplus}
+    hass.config_entries.async_update_entry(entry, options={**entry.options, **more})
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await clock.go(300)
+    assert value(hass, entry, "device_aaaa_wish").state == wish
 
 
 async def test_it_watches_and_switches_nothing(hass, ready, clock, entry):

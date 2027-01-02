@@ -36,8 +36,8 @@ const TEXT = {
     r_ups: "Would stay off: the battery is near the UPS level", r_buying: "Would stay off: the house is buying",
     r_inverter: "Would stay off: too much for the inverter", r_wait: "Would wait a little before starting",
     r_level: "Would stay off: the battery percent is not known", r_keep: "Would stay off: keeping the battery",
-    r_next: "Would stay off: next in line", r_sun: "Would stay off: not enough sun",
-    c_spare: "On: {kwh} to spare", c_full: "On: the battery is full, trying for more sun", c_now: "On until {t}, because you asked",
+    r_surplus: "Would run now: on sun that would be sold", r_next: "Would stay off: next in line", r_sun: "Would stay off: not enough sun",
+    c_surplus: "On: sun that would be sold", c_spare: "On: {kwh} to spare", c_full: "On: the battery is full, trying for more sun", c_now: "On until {t}, because you asked",
     c_starting: "Starting", c_missing: "Off: a reading is missing", c_hours: "Off: outside its hours",
     c_ups: "Off: the battery is near the UPS level", c_buying: "Off: the house is buying", c_inverter: "Off: too much for the inverter",
     c_wait: "Waits a little before starting", c_level: "Off: the battery percent is not known", c_keep: "Off: keeping the battery",
@@ -79,8 +79,8 @@ const TEXT = {
     r_ups: "Ar sta oprit: bateria e aproape de nivelul UPS", r_buying: "Ar sta oprit: casa cumpără curent",
     r_inverter: "Ar sta oprit: prea mult pentru invertor", r_wait: "Ar aștepta puțin înainte să pornească",
     r_level: "Ar sta oprit: procentul bateriei nu se știe", r_keep: "Ar sta oprit: se păstrează bateria",
-    r_next: "Ar sta oprit: urmează la rând", r_sun: "Ar sta oprit: nu e destul soare",
-    c_spare: "Pornit: {kwh} în plus", c_full: "Pornit: bateria e plină, se încearcă mai mult soare", c_now: "Pornit până la {t}, la cererea ta",
+    r_surplus: "Ar merge acum: pe soare care s-ar vinde", r_next: "Ar sta oprit: urmează la rând", r_sun: "Ar sta oprit: nu e destul soare",
+    c_surplus: "Pornit: soare care s-ar vinde", c_spare: "Pornit: {kwh} în plus", c_full: "Pornit: bateria e plină, se încearcă mai mult soare", c_now: "Pornit până la {t}, la cererea ta",
     c_starting: "Pornește", c_missing: "Oprit: lipsește o citire", c_hours: "Oprit: în afara orelor permise",
     c_ups: "Oprit: bateria e aproape de nivelul UPS", c_buying: "Oprit: casa cumpără curent", c_inverter: "Oprit: prea mult pentru invertor",
     c_wait: "Așteaptă puțin înainte să pornească", c_level: "Oprit: procentul bateriei nu se știe", c_keep: "Oprit: se păstrează bateria",
@@ -668,7 +668,7 @@ class CreavisionSolar extends HTMLElement {
 
   _why(d, kwh) {
     if (!d.controlled) {
-      if (d.wish === "would_run") return this._t("w_run", { kwh });
+      if (d.wish === "would_run" && d.reason !== "surplus") return this._t("w_run", { kwh });
       if (d.wish === "would_try") return this._t("w_try");
       return d.reason ? this._t(`r_${d.reason}`) : this._t("unknown");
     }
