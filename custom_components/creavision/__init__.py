@@ -52,7 +52,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: CreavisionConfigEntry) 
 async def async_remove_entry(hass: HomeAssistant, entry: CreavisionConfigEntry) -> None:
     """Give the devices back, end the connection with the account, and forget what was kept."""
     await async_leave(hass, entry.entry_id)
-    for issue in ("too_old", "update", "clock", "plan_ends", "plan_ended"):
+    for issue in ("too_old", "update", "clock", "plan_ends", "plan_ended", "live_values"):
         ir.async_delete_issue(hass, DOMAIN, issue)
     await async_end(hass, dict(entry.data))
     await store(hass, entry.entry_id).async_remove()

@@ -1,4 +1,4 @@
-"""The three requests to the Creavision server. This is the only file that talks to anyone outside the home."""
+"""The four requests to the Creavision server. This is the only file that talks to anyone outside the home."""
 
 from __future__ import annotations
 
@@ -88,6 +88,11 @@ async def ask(session: ClientSession, address: str, request: str | None) -> dict
 async def end(session: ClientSession, address: str, key: str) -> None:
     """End the connection."""
     await _send(session, "DELETE", f"{address}/connect/v1/connection", key, None)
+
+
+async def live(session: ClientSession, address: str, key: str, solar: dict) -> dict:
+    """Send the values of the last minute."""
+    return await _send(session, "POST", f"{address}/connect/v1/live", key, {**PROGRAM, "solar": solar})
 
 
 async def call(session: ClientSession, address: str, key: str, sent_at: str, parts: dict) -> dict:

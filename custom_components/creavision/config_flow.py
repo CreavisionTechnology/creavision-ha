@@ -51,6 +51,7 @@ from .const import (
     HOUSE_POWER,
     INVERTER_W,
     KEY,
+    LIVE,
     MAX_DEVICES,
     NAME,
     NOT_SOLD,
@@ -119,6 +120,10 @@ HOUSE_SCHEMA = vol.Schema(
         ),
     }
 )
+
+
+def _live(now: bool) -> vol.Required:
+    return vol.Required(LIVE, default=now)
 
 
 class Steps:
@@ -264,6 +269,7 @@ class Steps:
 class Account:
     """The steps that connect an account: say what is sent, show a code, wait until the person allows it there."""
 
+    settings: dict[str, Any]
     _request: dict[str, Any]
     _server = SERVER
     _account: dict[str, Any]
@@ -277,6 +283,7 @@ class Account:
         """Say what is sent, then ask for a code."""
         errors: dict[str, str] = {}
         if user_input is not None:
+            self.settings[LIVE] = user_input[LIVE]
             self._server = user_input.get("more", {}).get("server", SERVER).strip().rstrip("/")
             if not client.is_ours(self._server):
                 errors["base"] = "not_ours"
@@ -290,7 +297,11 @@ class Account:
             vol.Schema({vol.Optional("server", default=self._server): sel.TextSelector()}), {"collapsed": True}
         )
         return self.async_show_form(
-            step_id="connect", data_schema=vol.Schema({vol.Required("more"): more}), errors=errors
+            step_id="connect",
+            data_schema=vol.Schema(
+                {_live(self.settings.get(LIVE, True)): sel.BooleanSelector(), vol.Required("more"): more}
+            ),
+            errors=errors,
         )
 
     async def _ask(self) -> dict[str, str]:
@@ -407,11 +418,15 @@ class CreavisionConfigFlow(Steps, Account, ConfigFlow, domain=DOMAIN):
 
     async def _connected(self) -> ConfigFlowResult:
         if self.source == SOURCE_REAUTH:
-            return self.async_update_reload_and_abort(self._get_reauth_entry(), data=self._account)
+            entry = self._get_reauth_entry()
+            return self.async_update_reload_and_abort(
+                entry, data=self._account, options={**entry.options, LIVE: self.settings[LIVE]}
+            )
         return self.async_create_entry(title="Solar", data=self._account, options=self.settings)
 
     async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
-        """The account ended the connection: connect again."""
+        """The account ended the connection: connect again. Live values stay as they were: off when never asked."""
+        self.settings[LIVE] = self._get_reauth_entry().options.get(LIVE, False)
         return await self.async_step_connect()
 
     @staticmethod
@@ -427,25 +442,41 @@ class CreavisionOptionsFlow(Steps, Account, OptionsFlowWithReload):
     def __init__(self, entry: ConfigEntry) -> None:
         """Start with the answers there are."""
         self.settings = dict(entry.options)
+        if entry.data.get(ENDED):  # connected before: what was never asked stays off
+            self.settings.setdefault(LIVE, False)
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Ask which part."""
         data = self.config_entry.data
         account = (
-            ["disconnect"] if data.get(ACCOUNT_KEY) else ["connect", "without"] if data.get(ENDED) else ["connect"]
+            ["live", "disconnect"]
+            if data.get(ACCOUNT_KEY)
+            else ["connect", "without"]
+            if data.get(ENDED)
+            else ["connect"]
         )
         return self.async_show_menu(step_id="init", menu_options=["readings", "house", "devices", *account])
 
+    async def async_step_live(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Send live values, or not."""
+        if user_input is not None:
+            self.settings[LIVE] = user_input[LIVE]
+            return await self._finish()
+        schema = vol.Schema({_live(self.settings.get(LIVE, False)): sel.BooleanSelector()})
+        return self.async_show_form(step_id="live", data_schema=schema)
+
     @callback
-    def _save(self, data: dict[str, Any]) -> None:
+    def _save(self, data: dict[str, Any], options: dict[str, Any] | None = None) -> None:
         for flow in self.hass.config_entries.flow.async_progress_by_handler(DOMAIN):
             if flow["context"].get("source") == SOURCE_REAUTH:
                 self.hass.config_entries.flow.async_abort(flow["flow_id"])
-        self.hass.config_entries.async_update_entry(self.config_entry, data=data)
+        self.hass.config_entries.async_update_entry(
+            self.config_entry, data=data, options=options or self.config_entry.options
+        )
         self.hass.config_entries.async_schedule_reload(self.config_entry.entry_id)
 
     async def _connected(self) -> ConfigFlowResult:
-        self._save(self._account)
+        self._save(self._account, self.settings)
         return self.async_abort(reason="connected")
 
     async def async_step_disconnect(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
