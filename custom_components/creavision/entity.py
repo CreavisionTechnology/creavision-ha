@@ -2,12 +2,25 @@
 
 from __future__ import annotations
 
-from homeassistant.core import callback
+from collections.abc import Iterable
+
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity import Entity
 
 from .const import DOMAIN
-from .hub import Hub
+from .hub import CreavisionConfigEntry, Hub
+
+
+@callback
+def remove_old(hass: HomeAssistant, entry: CreavisionConfigEntry, domain: str, entities: Iterable[Entity]) -> None:
+    """A device that is no longer picked takes its entities with it."""
+    known = {e.unique_id for e in entities}
+    registry = er.async_get(hass)
+    for old in er.async_entries_for_config_entry(registry, entry.entry_id):
+        if old.domain == domain and old.unique_id not in known:
+            registry.async_remove(old.entity_id)
 
 
 class CreavisionEntity(Entity):

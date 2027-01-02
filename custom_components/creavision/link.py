@@ -49,6 +49,8 @@ TRY_AGAIN_S = (300, 900, 3600)
 AFTER_CHANGE_S = 30
 LEAST_S = 60  # between two calls, whatever the server says
 CLOCK_OFF = timedelta(minutes=10)
+REMIND = timedelta(days=7)  # before the solar plan ends
+REMIND_AFTER = timedelta(days=14)
 
 
 def store(hass: HomeAssistant, entry_id: str) -> Store[dict]:
@@ -104,6 +106,8 @@ class Link:
         self.quarters = Quarters()
         self.plan: Plan | None = None
         self.no_plan: str | None = None
+        self.paid_until: datetime | None = None
+        self._reminded: str | None = None
         self.last_call: datetime | None = None
         self.next_call: datetime | None = None
         self.not_before: datetime | None = None
@@ -123,6 +127,30 @@ class Link:
         return bool(self.entry.data.get(ACCOUNT_KEY))
 
     @property
+    def may_control(self) -> bool:
+        """Whether the solar plan is paid or tried now. It also brings the history. Without internet the date counts."""
+        return self.connected and self.paid_until is not None and dt_util.utcnow() < self.paid_until
+
+    @callback
+    def remind(self) -> None:
+        """Say in Home Assistant that the solar plan ends soon, or has ended."""
+        now, until, which = dt_util.utcnow(), self.paid_until, None
+        if self.connected and until:
+            if now < until <= now + REMIND:
+                which = "plan_ends"
+            elif until <= now < until + REMIND_AFTER:
+                which = "plan_ended"
+        said = f"{which} {until}" if which else ""
+        if said == self._reminded:
+            return
+        self._reminded = said
+        for key in ("plan_ends", "plan_ended"):
+            if key != which:
+                ir.async_delete_issue(self.hass, DOMAIN, key)
+        if which:
+            self._issue(which, ir.IssueSeverity.WARNING, date=dt_util.as_local(until).date().isoformat())
+
+    @property
     def made_for(self) -> tuple[float, float, float]:
         """The settings that a plan must have been made with."""
         return tuple(float(self.settings[k]) for k in ("battery_kwh", "ups_pct", "cautious_pct"))
@@ -137,6 +165,7 @@ class Link:
         self._every = kept.get("every", EVERY_S)
         self.last_call, self.next_call = _stamp(kept.get("last_call")), _stamp(kept.get("next_call"))
         self.not_before = _stamp(kept.get("not_before"))
+        self.paid_until = _stamp(kept.get("paid_until"))
         if kept.get("plan"):
             try:
                 self.plan = accept(kept["plan"], self.made_for, None)
@@ -202,6 +231,7 @@ class Link:
             "last_call": text(self.last_call),
             "next_call": text(self.next_call),
             "not_before": text(self.not_before),
+            "paid_until": text(self.paid_until),
         }
 
     async def async_close(self) -> None:
@@ -358,6 +388,7 @@ class Link:
             if problem == "bad_part":
                 self._drop(sent)
             return
+        self._take_paid(solar.get("paid_until"))
         until = _stamp(solar.get("stored_until"))
         if until and until.tzinfo:
             self.quarters.forget(until)
@@ -368,6 +399,14 @@ class Link:
             self.plan, self.no_plan = accept(solar["plan"], self.made_for, self.plan), None
         except BadPlan as err:
             _LOGGER.warning("The new plan is not used: %s", err)
+
+    def _take_paid(self, given: Any) -> None:
+        """Until when the home may control. Without the field it may not, and an earlier date is kept to say so."""
+        now, until = dt_util.utcnow(), _stamp(given)
+        if until and until.tzinfo:
+            self.paid_until = until
+        elif self.paid_until and self.paid_until > now:
+            self.paid_until = now
 
 
 async def async_end(hass: HomeAssistant, data: dict[str, Any]) -> bool:

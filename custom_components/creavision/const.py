@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 DOMAIN = "creavision"
-VERSION = "0.2.1"
+VERSION = "0.3.0"
 
 STEP_SECONDS = 10
 ENERGY_WRITE_SECONDS = 60
@@ -40,6 +40,9 @@ HOURS_FROM = "hours_from"
 HOURS_TO = "hours_to"
 CLIMATE_MODE = "climate_mode"
 TARGET = "target"
+STAYS_ON = "stays_on_understood"  # the person knows that a plug without an off timer stays on after a crash
+OTHER = "other_control"  # a switch of another automation; while it is on, that one controls the device
+TIMER_BUTTON = "on for 5 minutes"  # a plug with this button goes off by itself
 
 # The account, kept in the entry's data
 ACCOUNT_KEY = "account_key"

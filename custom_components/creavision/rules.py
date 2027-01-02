@@ -1,8 +1,9 @@
-"""What each heater would do now, and why.
+"""What each heater does or would do now, and why.
 
-Plain Python without Home Assistant, so the rules can be tested alone. This version only watches: nothing here
-switches anything. "Would run" is worked out against the real readings, and `Watcher.debt` counts the energy that the
-heaters would have taken from the battery but did not.
+Plain Python without Home Assistant, so the rules can be tested alone. Nothing here switches anything: control.py does,
+for the devices in `Watcher.controlled`. The others are only watched. "Would run" is worked out against the real
+readings, and `Watcher.debt` counts the energy that they would have taken from the battery but did not. The two groups
+are decided apart, so that what a watched device would do never holds back a controlled one.
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ LONGEST_WAIT_S = 7200
 CLIMATE_MIN_RUN_S = 600
 FULL_LEVEL = 95
 FULL_S = 300
+TRY_S = 120  # a heater tried for hidden sun gets this long before the battery must be at rest
 QUIET_W = 50  # less than this is no real power, only noise
 NOISE_W = 50
 LEVEL_ESTIMATE_S = 6 * 3600
@@ -30,6 +32,7 @@ LEVEL_ESTIMATE_S = 6 * 3600
 OFF = "off"
 RUN = "would_run"
 TRY = "would_try"
+ON = "runs"  # a controlled device; the reason tells whether it is a try
 
 
 @dataclass
@@ -96,9 +99,23 @@ class Decision:
 @dataclass
 class _Run:
     running: bool = False
+    tried: bool = False
+    asked: bool = False  # the person wanted this run
     since: float = float("-inf")
     wait_until: float = float("-inf")
     wait: float = FIRST_WAIT_S
+
+
+@dataclass
+class _Group:
+    """The controlled heaters, or the ones that are only watched."""
+
+    controlled: bool
+    buying_since: float | None = None
+    last_change: float = float("-inf")
+    heaters: list[Heater] = field(default_factory=list)
+    level: float | None = None
+    real: float = 0  # what they really take now, in watts
 
 
 def grid_from_rest(solar: float, house: float, battery: float) -> float:
@@ -133,14 +150,17 @@ class Watcher:
     planned: float | None = None  # the plan's level to keep now
     full: bool = False  # the battery takes no more, so the inverter may be hiding sun
     level: float | None = None  # as used by the rules: read, or counted on for some hours
+    controlled: set[str] = field(default_factory=set)  # these are really switched
+    blocked: dict[str, str] = field(default_factory=dict)  # these stay off, and the reason
+    forced: set[str] = field(default_factory=set)  # the person wants these on now
     decisions: dict[str, Decision] = field(default_factory=dict)
     _runs: dict[str, _Run] = field(default_factory=dict)
     _last: float | None = None
     _day: object = None
     _level_read: float = float("-inf")
-    _buying_since: float | None = None
     _quiet_since: float | None = None
-    _last_change: float = float("-inf")
+    _groups: tuple[_Group, _Group] = field(default_factory=lambda: (_Group(True), _Group(False)))
+    _were: set[str] = field(default_factory=set)
 
     def __post_init__(self) -> None:
         """Start with every heater off."""
@@ -167,6 +187,10 @@ class Watcher:
             return None
         return max(0.0, self.level - self.floor) / 100 * self.house.battery_kwh
 
+    def running(self, key: str) -> bool:
+        """Whether a heater should be on now."""
+        return self._runs[key].running
+
     def step(self, now: float, at: time, day: object, r: Readings, drawn: dict[str, float]) -> dict[str, Decision]:
         """Decide again. `now` counts seconds, `drawn` is what each heater really takes now, in watts."""
         dt = min(max(now - self._last, 0), 60) if self._last is not None else 0
@@ -174,23 +198,37 @@ class Watcher:
         if day != self._day:
             self._day, self.debt = day, 0.0
         self._follow_level(now, dt, r)
+        for key in self.controlled ^ self._were:  # what it would have done is not what it does, so it starts anew
+            self._runs[key] = _Run()
+            self.decisions[key] = Decision()
+        self._were = set(self.controlled)
+        for group in self._groups:
+            group.heaters = [h for h in self.heaters if (h.key in self.controlled) == group.controlled]
 
         if any(v is None for v in (r.solar, r.house, r.battery, r.grid)):
-            self._buying_since = self._quiet_since = None
+            self._quiet_since = None
             self.full = False
-            return self._all_off(now, "missing")
+            for group in self._groups:
+                group.buying_since = None
+                self._all_off(now, group, "missing")
+            return self.decisions
 
-        real = sum(drawn.values())
-        self._count_debt(dt, r, real)
-        self._buying_since = (self._buying_since or now) if r.grid > BUYING_W else None
         self._quiet_since = (self._quiet_since or now) if abs(r.battery) < QUIET_W else None
-        level = None if self.level is None else self.level - self.debt
         full = self.full = self._full(now, r)
-
-        if level is not None and level <= self.house.ups_level:
-            return self._all_off(now, "ups")
-        self._stop(now, at, r, level, full)
-        self._start(now, at, r, level, full, real)
+        for group in self._groups:
+            # a controlled device that runs on its own or by hand is house use like any other
+            ours = [h for h in group.heaters if not group.controlled or self._runs[h.key].running]
+            group.real = sum(drawn.get(h.key, 0) for h in ours)
+            group.buying_since = (group.buying_since or now) if r.grid > BUYING_W else None
+            group.level = self.level
+            if not group.controlled:
+                self._count_debt(dt, group)
+                group.level = None if self.level is None else self.level - self.debt
+            if group.level is not None and group.level <= self.house.ups_level:
+                self._all_off(now, group, "ups")
+                continue
+            self._stop(now, at, r, group, full)
+            self._start(now, at, r, group, full, drawn)
         return self.decisions
 
     # ---- parts of a step
@@ -205,11 +243,11 @@ class Watcher:
                 gained = r.battery * dt / 3.6e6 / self.house.battery_kwh * 100
                 self.level = min(100.0, max(0.0, self.level + gained))
 
-    def _count_debt(self, dt: float, r: Readings, real: float) -> None:
+    def _count_debt(self, dt: float, group: _Group) -> None:
         if self.level is None or self.level >= FULL_LEVEL:
             return  # a full battery hides sun that would have covered it
-        would = sum(h.power_w for h in self.heaters if self._runs[h.key].running)
-        self.debt = max(0.0, self.debt + (would - real) * dt / 3.6e6 / self.house.battery_kwh * 100)
+        would = sum(h.power_w for h in group.heaters if self._runs[h.key].running)
+        self.debt = max(0.0, self.debt + (would - group.real) * dt / 3.6e6 / self.house.battery_kwh * 100)
 
     def _full(self, now: float, r: Readings) -> bool:
         """Whether the battery takes no more, so the inverter may be hiding sun."""
@@ -221,12 +259,11 @@ class Watcher:
         at_limit = limit is not None and r.voltage is not None and r.voltage >= limit - 0.2
         return at_limit and self._quiet_since is not None and now - self._quiet_since >= FULL_S
 
-    def _all_off(self, now: float, reason: str) -> dict[str, Decision]:
-        for h in self.heaters:
-            self._end(now, h, reason)
-        return self.decisions
+    def _all_off(self, now: float, group: _Group, reason: str) -> None:
+        for h in group.heaters:
+            self._end(now, group, h, self.blocked.get(h.key, reason))
 
-    def _end(self, now: float, h: Heater, reason: str) -> None:
+    def _end(self, now: float, group: _Group, h: Heater, reason: str) -> None:
         run = self._runs[h.key]
         if run.running:
             if now - run.since < SHORT_RUN_S:
@@ -234,53 +271,78 @@ class Watcher:
                 run.wait = min(run.wait * 2, LONGEST_WAIT_S)
             else:
                 run.wait = FIRST_WAIT_S
-            run.running, run.since = False, now
-            self._last_change = now
+            run.running, run.tried, run.asked, run.since = False, False, False, now
+            group.last_change = now
         self.decisions[h.key] = Decision(OFF, reason)
 
-    def _stop(self, now: float, at: time, r: Readings, level: float | None, full: bool) -> None:
-        for h in self.heaters:
-            if self._runs[h.key].running and not h.allowed(at):
-                self._end(now, h, "hours")
-        buying = self._buying_since is not None and now - self._buying_since >= BUYING_S
-        low = (level is None or level <= self.keep) and not full
-        if not buying and not low:
-            return
-        for h in reversed(self.heaters):  # the least important first, one at a time
+    def _stop(self, now: float, at: time, r: Readings, group: _Group, full: bool) -> None:
+        for h in group.heaters:
             run = self._runs[h.key]
             if not run.running:
                 continue
-            if low and not buying and h.climate and now - run.since < CLIMATE_MIN_RUN_S:
+            if h.key in self.blocked:
+                self._end(now, group, h, self.blocked[h.key])
+            elif h.key in self.forced:
+                run.asked = True
+            elif run.asked:  # its time is over; from here the sun decides again
+                self._end(now, group, h, "wait")
+                run.wait_until = now
+            elif not h.allowed(at):
+                self._end(now, group, h, "hours")
+            elif run.tried and now - run.since >= (CLIMATE_MIN_RUN_S if h.climate else TRY_S):
+                run.tried = False
+                if r.battery < -QUIET_W or r.grid > BUYING_W:
+                    self._end(now, group, h, "sun")
+        buying = group.buying_since is not None and now - group.buying_since >= BUYING_S
+        low = (group.level is None or group.level <= self.keep) and not full
+        if not buying and not low:
+            return
+        for h in reversed(group.heaters):  # the least important first, one at a time
+            run = self._runs[h.key]
+            if not run.running or h.key in self.forced:
                 continue
-            self._end(now, h, "buying" if buying else "keep")
-            self._buying_since = now if buying else None
+            if low and not buying:
+                if h.climate and now - run.since < CLIMATE_MIN_RUN_S:
+                    continue
+                if run.tried:
+                    continue  # the inverter needs a moment to bring the hidden sun
+            self._end(now, group, h, "buying" if buying else "keep")
+            group.buying_since = now if buying else None
             return
 
-    def _start(self, now: float, at: time, r: Readings, level: float | None, full: bool, real: float) -> None:
-        running = [h for h in self.heaters if self._runs[h.key].running]
+    def _start(self, now: float, at: time, r: Readings, group: _Group, full: bool, drawn: dict[str, float]) -> None:
+        level = group.level
+
+        def takes(h: Heater) -> float:
+            """What a running heater is counted with. One that has settled takes what it takes: a hot boiler nothing."""
+            settled = group.controlled and now - self._runs[h.key].since >= TRY_S
+            return drawn.get(h.key, 0) if settled else h.power_w
+
+        running = [h for h in group.heaters if self._runs[h.key].running]
         # what the sun has left for heaters: what charges the battery, plus what they really take already
-        sun = r.battery + real - max(r.grid, 0)
-        left = sun - sum(h.power_w for h in running)
-        load = r.house - real + sum(h.power_w for h in running)
-        for h in self.heaters:
+        sun = r.battery + group.real - max(r.grid, 0)
+        left = sun - sum(takes(h) for h in running)
+        load = r.house - group.real + sum(h.power_w for h in running)
+        for h in group.heaters:
             run = self._runs[h.key]
             if run.running:
-                self.decisions[h.key] = Decision(
-                    TRY if full and (level is None or level <= self.keep) else RUN, "spare"
-                )
-                if self.decisions[h.key].state == TRY:
-                    self.decisions[h.key].reason = "full"
+                hidden = run.tried or (full and (level is None or level <= self.keep))
+                reason = "now" if h.key in self.forced else "full" if hidden else "spare"
+                state = ON if group.controlled else TRY if hidden else RUN
+                self.decisions[h.key] = Decision(state, reason)
                 continue
             state, reason = self._may_start(now, at, r, level, full, h, sun, left, load)
             if state == OFF:
                 self.decisions[h.key] = Decision(OFF, reason)
                 continue
-            if now - self._last_change < BETWEEN_CHANGES_S:
+            if now - group.last_change < BETWEEN_CHANGES_S and reason != "now":
                 self.decisions[h.key] = Decision(OFF, "wait")
                 continue
             run.running, run.since = True, now
-            self._last_change = now
-            self.decisions[h.key] = Decision(state, reason)
+            run.tried = group.controlled and state == TRY
+            run.asked = reason == "now"
+            group.last_change = now
+            self.decisions[h.key] = Decision(ON if group.controlled else state, reason)
             left -= h.power_w
             load += h.power_w
 
@@ -296,6 +358,12 @@ class Watcher:
         left: float,
         load: float,
     ) -> tuple[str, str]:
+        if h.key in self.blocked:
+            return OFF, self.blocked[h.key]
+        if h.key in self.forced:
+            if level is None:
+                return OFF, "level"  # it could go under the UPS level unseen
+            return (OFF, "inverter") if load + h.power_w > INVERTER_SHARE * self.house.inverter_w else (RUN, "now")
         if not h.allowed(at):
             return OFF, "hours"
         if level is not None and level < self.house.ups_level + ABOVE_UPS:
